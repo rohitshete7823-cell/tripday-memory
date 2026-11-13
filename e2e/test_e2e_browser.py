@@ -1,0 +1,83 @@
+import os, subprocess, sys, time, tempfile, json, httpx
+from PIL import Image
+tmp = tempfile.mkdtemp()
+env = dict(os.environ, DATABASE_URL=f"sqlite:///{tmp}/e2e.db", MEDIA_DIR=f"{tmp}/media", ENABLE_SCHEDULER="false", SECRET_KEY="e2e", PYTHONPATH=".")
+srv = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--port", "8791", "--log-level", "warning"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+Image.new("RGB", (800, 600), (40, 140, 90)).save(f"{tmp}/p.jpg")
+ok = lambda m, c: print(("PASS " if c else "FAIL ") + m)
+try:
+    for _ in range(40):
+        try:
+            if httpx.get("http://localhost:8791/health").status_code == 200: break
+        except Exception: time.sleep(0.25)
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        b = p.chromium.launch(); pg = b.new_page(viewport={"width": 390, "height": 844}, is_mobile=True)
+        errs = []; pg.on("pageerror", lambda e: errs.append(str(e))); reqs = []; pg.on("request", lambda r: reqs.append(r.url))
+        pg.goto("http://localhost:8791/app/"); pg.wait_for_selector("#ae")
+        ok("Sign-in screen shown first", "Sign in to save" in pg.inner_text("#app"))
+        pg.fill("#ae", "rohit@example.com"); pg.fill("#ap", "correct-horse-1"); pg.click("text=Create account")
+        pg.wait_for_selector("text=Log out")
+        tok = pg.evaluate("API.token"); H = {"Authorization": "Bearer " + tok}; api = lambda m, u, **k: httpx.request(m, "http://localhost:8791" + u, headers=H, **k)
+        ok("Registered and signed in", bool(tok) and pg.evaluate("API.me.email") == "rohit@example.com")
+        pg.click("text=Let’s plan the fun"); pg.wait_for_function("API.trip"); pg.wait_for_timeout(300)
+        tid = pg.evaluate("API.trip"); srv_trip = api("GET", f"/trips/{tid}").json()
+        local = pg.evaluate("S.plan.map(d=>d.map(p=>p.n).sort())"); remote = [sorted(s["place"]["name"] for s in d["stops"]) for d in srv_trip["days"]]
+        ok("Trip saved on server and page matches it", local == remote)
+        n0 = len(srv_trip["days"][0]["stops"])
+        pg.click(".stop .ctl button:nth-child(3) >> nth=1"); pg.wait_for_timeout(700)  # skip 2nd stop
+        n1 = len(api("GET", f"/trips/{tid}").json()["days"][0]["stops"])
+        ok(f"Skipping a stop is saved ({n0} to {n1})", n1 == n0 - 1)
+        pg.click("text=Undo"); pg.wait_for_timeout(700)
+        ok("Undo re-adds it on the server", len(api("GET", f"/trips/{tid}").json()["days"][0]["stops"]) == n0)
+        pg.click(".stop .ctl button:nth-child(2) >> nth=0"); pg.wait_for_timeout(700)  # move first stop down
+        t2 = api("GET", f"/trips/{tid}").json()
+        ok("Manual reorder saved", t2["days"][0]["manual"] is True)
+        pg.evaluate("S.view='wrap';S.day=0;render()")
+        pg.click("button.vote >> nth=3"); pg.wait_for_timeout(300)
+        pg.fill("textarea", "Sunrise at Amber was magic"); pg.dispatch_event("textarea", "change"); pg.wait_for_timeout(500)
+        lg = api("GET", f"/trips/{tid}/logs").json()
+        ok("Day mood and note saved", lg["days"] and lg["days"][0]["mood"] == 4 and "magic" in lg["days"][0]["note"])
+        pg.set_input_files("label.pick.alt input", f"{tmp}/p.jpg"); pg.wait_for_selector(".th img", timeout=8000)
+        ph = api("GET", f"/trips/{tid}/photos").json()
+        ok("Photo uploaded and shown from server", len(ph) == 1 and pg.evaluate("S.dp[0][0]").startswith("/public/photos/"))
+        img = httpx.get("http://localhost:8791" + ph[0]["url"]); ok("Signed photo link works", img.status_code == 200 and img.headers["content-type"] == "image/jpeg")
+        pg.evaluate("S.view='recap';render()")
+        pg.click('button[aria-label="5 stars"]'); pg.fill("textarea", "More night spots please"); pg.dispatch_event("textarea", "change"); pg.click("text=Send feedback"); pg.wait_for_timeout(600)
+        ok("Feedback saved", httpx.get("http://localhost:8791/health").status_code == 200 and "Thank you" in pg.inner_text("#app"))
+        pg.fill("#flt", "rohit@example.com"); pg.check("#flo"); pg.click("text=Schedule flashback"); pg.wait_for_timeout(700)
+        fb = api("GET", f"/trips/{tid}/flashback"); ok("Flashback scheduled on server", fb.status_code == 200 and fb.json()["status"] == "scheduled" and fb.json()["send_at_utc"].startswith("2026-"))
+        # reload and reopen from the account
+        pg.reload(); pg.wait_for_selector("text=Your saved trips"); pg.click("text=Open >> nth=0"); pg.wait_for_selector(".stop")
+        st = pg.evaluate("({m:S.dn[0]&&S.dn[0].m,ph:(S.dp[0]||[]).length,fl:S.fl.on,man:!!S.man[0],n:S.plan.flat().length})")
+        ok("Reopened trip restores mood, photo, flashback and order", st["m"] == 4 and st["ph"] == 1 and st["fl"] == 1 and st["man"] and st["n"] == sum(len(d["stops"]) for d in t2["days"]))
+        pg.evaluate("S.view='kit';render()"); ok("Kit screen renders when signed in", "Trip kit" in pg.inner_text("#app"))
+        seen = lambda frag: any(frag in u for u in reqs)
+        ok("Catalogue synced from server (Albert Hall closed Friday = 5 on the page)", seen("/places?full=true") and pg.evaluate("ALL.find(p=>p.n=='Albert Hall Museum').cd")==5)
+        ok("Weather and events come from /briefing", seen("/briefing") and pg.evaluate("API.brief.length")==2 and "In season" in (pg.evaluate("S.view='plan';S.pt='ov';render();document.querySelector('#app').innerText")))
+        pg.evaluate("S.useBud=true;S.pt='bud';S.view='plan';render()"); pg.wait_for_function("API.costKey", timeout=6000); pg.wait_for_timeout(300)
+        sc = api("GET", f"/trips/{tid}/costs?visitor=indian&mode=auto&budget=3000").json()
+        shown = pg.evaluate("document.querySelector('#app').innerText")
+        ok("Budget numbers match /costs", seen("/costs") and f"₹{sc['trip_total']}" in shown.replace(",", ""))
+        pg.evaluate("S.useBud=false;S.pt='ex';render()"); pg.wait_for_function("API.exKey", timeout=6000)
+        ex = [x["name"] for x in api("GET", f"/trips/{tid}/explore").json()]
+        ok("Explore list comes from /explore", seen("/explore") and sorted(pg.evaluate("API.ex")) == sorted(ex))
+        pg.evaluate("S.view='safe';S.hc='United States';render()"); pg.wait_for_function("API.safeKey", timeout=6000); pg.wait_for_timeout(200)
+        sf = pg.inner_text("#app"); ok("Safety screen uses /safety (nearest help and embassy)", seen("/safety") and "Nearest help" in sf and "US Embassy" in sf and "112" in sf)
+        pg.evaluate("S.hc='India';S.view='tips';S.tab='tips';render()"); pg.wait_for_selector("input[placeholder='Share your tip']", timeout=6000)
+        pg.fill("input[placeholder='Share your tip'] >> nth=0", "Arrive before 8 for empty courtyards"); pg.click("text=Post >> nth=0"); pg.wait_for_selector("text=Arrive before 8", timeout=6000)
+        ok("Community tip posted", "Arrive before 8" in pg.inner_text("#app"))
+        pg.click("button.vote:text-is('Report') >> nth=0"); pg.wait_for_timeout(500)
+        pg.click("button.vote:text-is('Report') >> nth=0") if "Arrive before 8" in pg.inner_text("#app") else None; pg.wait_for_timeout(400)
+        pg.click("button.vote:text-is('Report') >> nth=0") if "Arrive before 8" in pg.inner_text("#app") else None; pg.wait_for_timeout(600)
+        ok("Tip hidden after 3 reports", "Arrive before 8" not in pg.inner_text("#app"))
+        pg.evaluate("S.view='wrap';S.day=0;render()"); pg.wait_for_function("API.recap", timeout=6000)
+        rc = api("GET", f"/trips/{tid}/recap").json()
+        ok("Day-end suggestions come from /recap", seen("/recap") and pg.evaluate("API.recap.days[0].suggestions") == rc["days"][0]["suggestions"])
+        pg.evaluate("S.view='home';render()"); pg.click("text=Log out"); pg.wait_for_selector("#ae"); ok("Log out returns to sign-in", True)
+        ok("No JavaScript errors", not errs or print(errs))
+        b.close()
+finally:
+    srv.terminate(); srv.wait(5)
+    err = srv.stderr.read().decode()[-400:]
+    if "Traceback" in err: print("SERVER ERRORS:\n" + err)

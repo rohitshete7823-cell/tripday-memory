@@ -1,0 +1,68 @@
+import os
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy import inspect, text
+from .core import Base, SessionLocal, engine, settings
+from .data import seed_places
+from .flashback import Mailer, run_due
+from .routes import router
+
+
+def ensure_columns():
+    """Tiny migration: add columns introduced after a database was first created."""
+    have = {c["name"] for c in inspect(engine).get_columns("trips")}
+    with engine.begin() as cn:
+        for col in ("cities", "city_days"):
+            if col not in have:
+                cn.execute(text(f"ALTER TABLE trips ADD COLUMN {col} TEXT DEFAULT ''"))
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    Base.metadata.create_all(engine)
+    ensure_columns()
+    with SessionLocal() as db:
+        seed_places(db)
+    sched = None
+    if settings.scheduler:
+        from apscheduler.schedulers.background import BackgroundScheduler
+        mailer = Mailer()
+
+        def job():
+            with SessionLocal() as db:
+                run_due(db, mailer)
+        sched = BackgroundScheduler(timezone="UTC")
+        sched.add_job(job, "interval", minutes=5, id="flashbacks", max_instances=1)
+        sched.start()
+    yield
+    if sched:
+        sched.shutdown(wait=False)
+
+
+app = FastAPI(title="TripDay API", version="0.1.0", lifespan=lifespan,
+              description="Day-by-day trip planner: itineraries, route optimisation, photos, recap and flashback.")
+app.add_middleware(CORSMiddleware, allow_origins=settings.cors, allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(GZipMiddleware, minimum_size=2000)  # the place catalogue is large
+app.include_router(router)
+
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    r = await call_next(request)
+    r.headers.setdefault("X-Content-Type-Options", "nosniff")
+    r.headers.setdefault("Referrer-Policy", "same-origin")
+    if request.url.path.startswith("/app"):  # always revalidate the page, so visitors get new versions after a deploy
+        r.headers.setdefault("Cache-Control", "no-cache")
+    return r
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    return RedirectResponse("/app/")
+
+
+app.mount("/app", StaticFiles(directory=os.path.join(os.path.dirname(__file__), "static"), html=True), name="app")

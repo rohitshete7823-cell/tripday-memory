@@ -1,0 +1,26 @@
+# One-click deploy on Render: New + > Blueprint > pick this repo.
+# Free web services have no persistent disk, so trips and photos are lost on every restart.
+# For real testing use a paid instance with the disk below (the disk needs a paid plan).
+services:
+  - type: web
+    name: tripday
+    runtime: docker
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: BASE_URL
+        sync: false            # set to your https URL after the first deploy, e.g. https://tripday.onrender.com
+      - key: DATABASE_URL
+        value: sqlite:////data/tripday.db
+      - key: MEDIA_DIR
+        value: /data/media
+      - key: ENABLE_SCHEDULER
+        value: "true"
+      - key: CORS_ORIGINS
+        value: ""
+    disk:
+      name: tripday-data
+      mountPath: /data
+      sizeGB: 1
