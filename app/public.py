@@ -197,6 +197,15 @@ def sitemap(request: Request):
     return Response(xml, media_type="application/xml")
 
 
+@router.get("/{name}.html", response_class=PlainTextResponse)
+def google_verification(name: str):
+    """Google Search Console ownership file, served at the site root when GOOGLE_VERIFY_FILE names it."""
+    want = settings.google_verify
+    if not want or not re.fullmatch(r"google[0-9a-f]{8,32}\.html", want) or f"{name}.html" != want:
+        raise HTTPException(404, "Not found")
+    return f"google-site-verification: {want}"
+
+
 @router.get("/robots.txt", response_class=PlainTextResponse)
 def robots(request: Request):
     return f"User-agent: *\nAllow: /\nDisallow: /shared/\nDisallow: /me\nDisallow: /trips\nSitemap: {base(request)}/sitemap.xml\n"

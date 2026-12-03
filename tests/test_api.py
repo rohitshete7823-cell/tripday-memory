@@ -357,3 +357,16 @@ def test_signup_and_login_attempt_limits(client):
     finally:
         settings.rate_limits = False
         routes._hits.clear()
+
+def test_search_console_verification_file(client):
+    from app.core import settings
+    old = settings.google_verify
+    try:
+        settings.google_verify = ""
+        assert client.get("/google1a2b3c4d5e6f7a8b.html").status_code == 404
+        settings.google_verify = "google1a2b3c4d5e6f7a8b.html"
+        r = client.get("/google1a2b3c4d5e6f7a8b.html")
+        assert r.status_code == 200 and r.text == "google-site-verification: google1a2b3c4d5e6f7a8b.html"
+        assert client.get("/google0000000000000000.html").status_code == 404
+    finally:
+        settings.google_verify = old
