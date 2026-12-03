@@ -298,3 +298,13 @@ def test_every_city_plans_a_sane_trip(client, auth):
             assert client.get(f"/trips/{t['id']}/{path}", headers=auth).status_code == 200, (state, path)
     s = client.get("/safety?lat=11.67&lng=92.74").json()  # Port Blair: no sample contacts nearby, so none are shown
     assert s["nearest"] is None and client.get("/safety?lat=26.92&lng=75.82").json()["nearest"]
+
+def test_config_passes_only_a_valid_analytics_id(client):
+    from app.core import settings
+    old = settings.ga_id
+    try:
+        for value, expected in (("", None), ("g-abc123xyz", "G-ABC123XYZ"), ("UA-1234-1", None), ("G-1<script>", None)):
+            settings.ga_id = value
+            assert client.get("/config").json() == {"ga_id": expected}, value
+    finally:
+        settings.ga_id = old

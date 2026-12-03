@@ -104,7 +104,7 @@ home = function () {
   if (!API.on) return home0();
   if (!API.token) return authView();
   return `<div class="row"><span class="mut">${esc(API.me ? API.me.email : "")}</span><button class="btn sm alt" onclick="logout()">Log out</button></div>${tripsCard()}${home0()}
-<div class="card"><b>Your data</b><div class="row" style="margin-top:8px;gap:8px"><button class="btn sm alt" onclick="exportData()">Export my data</button><button class="btn sm alt" onclick="deleteAcct()">Delete account</button></div></div>`;
+<div class="card"><b>Your data</b><div class="row" style="margin-top:8px;gap:8px"><button class="btn sm alt" onclick="exportData()">Export my data</button><button class="btn sm alt" onclick="deleteAcct()">Delete account</button>${GA.id ? `<button class="btn sm alt" onclick="gaToggle()">Analytics cookies: ${GA.ok() ? "on" : "off"}</button>` : ""}</div></div>`;
 };
 
 /* ---------- write-through wrappers ---------- */
@@ -112,7 +112,7 @@ function wrapFn(n, pre, post) {
   const f = window[n];
   window[n] = function (...a) { const on = ready(), c = on && pre ? pre(a) : null, r = f.apply(this, a); if (on && post) post(a, c); return r; };
 }
-const snap = () => S.plan ? S.plan.map(d => d.slice()) : null;
+const planSnap = () => S.plan ? S.plan.map(d => d.slice()) : null;  /* not "snap": the page may define its own */
 const sid = p => API.stop[p.n];
 function syncAfter(before) {
   if (!before || !S.plan) return;
@@ -129,7 +129,7 @@ function syncAfter(before) {
     }, true);
   });
 }
-["optRun", "optRevert", "mv", "skipStop", "lighter", "unskip", "swap", "addPlace", "addAny"].forEach(n => wrapFn(n, snap, (a, before) => syncAfter(before)));
+["optRun", "optRevert", "mv", "skipStop", "lighter", "unskip", "swap", "addPlace", "addAny"].forEach(n => wrapFn(n, planSnap, (a, before) => syncAfter(before)));
 
 const make0 = make;
 make = function () {
@@ -411,3 +411,53 @@ stayCard = function () {
   });
   return `<div class="card"><b>Where to stay</b>${rows.join("")}</div>`;
 };
+
+/* ================= Google Analytics (only with consent) ================= */
+/* The Measurement ID comes from the server's GA_MEASUREMENT_ID setting via GET /config. Nothing from Google loads
+   until the visitor accepts. The choice is kept in this browser and can be changed under "Your data". */
+const GA = { id: null, on: false, last: "", ok() { try { return localStorage.getItem("td_ga") === "yes"; } catch (e) { return false; } } };
+function gaStart() {
+  if (GA.on || !GA.id) return; GA.on = true;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { dataLayer.push(arguments); };
+  gtag("js", new Date()); gtag("config", GA.id);
+  const s = document.createElement("script"); s.async = true; s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(GA.id); document.head.appendChild(s);
+  GA.last = S.view + "/" + S.tab;
+}
+function gaEvent(name, params) { if (GA.on) gtag("event", name, params || {}); }
+function gaChoice(yes) {
+  try { localStorage.setItem("td_ga", yes ? "yes" : "no"); } catch (e) {}
+  const b = document.getElementById("td-consent"); if (b) b.remove();
+  if (yes) gaStart();
+}
+function gaToggle() {
+  if (GA.ok()) {  // withdraw: forget the choice's cookies and reload without Analytics
+    gaChoice(false);
+    document.cookie.split(";").map(c => c.split("=")[0].trim()).filter(n => n.startsWith("_ga"))
+      .forEach(n => { document.cookie = n + "=; Max-Age=0; path=/"; document.cookie = n + "=; Max-Age=0; path=/; domain=." + location.hostname; });
+    location.reload();
+  } else { gaChoice(true); S.keep = 1; render(); }
+}
+function gaBanner() {
+  if (document.getElementById("td-consent")) return;
+  const d = document.createElement("div"); d.id = "td-consent"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Analytics cookies");
+  d.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));width:calc(100% - 32px);max-width:398px;z-index:6;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:14px";
+  d.innerHTML = `<b>Help us improve TripDay?</b><div class="mut" style="margin:4px 0 10px">We would like to use Google Analytics cookies to count visits and see which screens people use. Your trips, notes and photos are never shared. You can change this later under Your data.</div><div class="row" style="gap:8px"><button class="btn sm" style="flex:1;margin:0" onclick="gaChoice(true)">Allow</button><button class="btn sm alt" style="flex:1;margin:0" onclick="gaChoice(false)">No thanks</button></div>`;
+  document.body.appendChild(d);
+}
+(function wrapForAnalytics() {
+  const render0 = render;
+  render = function (...a) {
+    const r = render0.apply(this, a), k = S.view + "/" + S.tab;
+    if (GA.on && k !== GA.last) { GA.last = k; gtag("event", "page_view", { page_title: "TripDay " + k, page_location: location.origin + location.pathname + "#" + k }); }
+    return r;
+  };
+  const make1 = make;
+  make = function (...a) { gaEvent("plan_trip", { cities: (S.cities || []).length, days: S.days }); return make1.apply(this, a); };
+})();
+(async function gaInit() {
+  try { const c = await (await fetch("/config")).json(); GA.id = c.ga_id; } catch (e) { return; }
+  if (!GA.id) return;
+  let choice = null; try { choice = localStorage.getItem("td_ga"); } catch (e) {}
+  if (choice === "yes") gaStart(); else if (choice !== "no") gaBanner();
+})();

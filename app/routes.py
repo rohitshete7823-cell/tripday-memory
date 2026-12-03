@@ -1,4 +1,4 @@
-import io, os, shutil, uuid
+import io, os, re, shutil, uuid
 from datetime import datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
@@ -547,3 +547,10 @@ def safety(home_country: str = "India", lat: float | None = None, lng: float | N
 
 @router.get("/health", tags=["meta"])
 def health(): return {"status": "ok"}
+
+
+@router.get("/config", tags=["meta"])
+def config():
+    """Public page settings. The Analytics ID is only passed on when it looks like a real GA4 Measurement ID."""
+    ga = settings.ga_id.upper()
+    return {"ga_id": ga if re.fullmatch(r"G-[A-Z0-9]{4,20}", ga) else None}

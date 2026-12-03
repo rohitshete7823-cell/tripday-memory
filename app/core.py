@@ -27,6 +27,7 @@ class Settings:
         self.smtp_user = e("SMTP_USER", "")
         self.smtp_password = e("SMTP_PASSWORD", "")
         self.mail_from = e("MAIL_FROM", "TripDay <no-reply@example.com>")
+        self.ga_id = e("GA_MEASUREMENT_ID", "").strip()  # Google Analytics 4, e.g. G-ABC123XYZ; empty = no analytics
 
 
 settings = Settings()
