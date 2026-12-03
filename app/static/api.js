@@ -99,9 +99,12 @@ async function deleteAcct() {
   try { await apiCall("/me", { method: "DELETE" }); logout(true); toast("Account deleted"); render(); } catch (e) { toast(e.message); }
 }
 const tripsCard = () => !API.list.length ? "" : `<div class="card"><b>Your saved trips</b>${API.list.map(t => `<div class="row" style="margin-top:10px"><span><b>${esc(t.city)}</b><br><span class="mut">${t.start_date} · ${t.days} day${t.days > 1 ? "s" : ""}</span></span><span><button class="btn sm" onclick="openTrip(${t.id})">Open</button> <button class="btn sm alt" onclick="delTrip(${t.id})">Delete</button></span></div>`).join("")}</div>`;
+/* Shown when this page cannot reach the TripDay server (opened as a file or from another site): only the built-in Jaipur demo works then. */
+const LIVE_APP = "https://tripday-yjw1.onrender.com/app/";
+const offlineNote = () => `<div class="card" role="status" style="border:1px solid var(--warn)"><b>Demo copy: not connected</b><div class="mut" style="margin:4px 0 10px">This copy of TripDay is not connected to the server, so only the Jaipur demo works and nothing is saved. All states, cities and features are in the full app.</div><a class="btn" style="display:inline-block;text-decoration:none;text-align:center" href="${LIVE_APP}">Open the full app</a></div>`;
 const home0 = home;
 home = function () {
-  if (!API.on) return home0();
+  if (!API.on) return (API.checked ? offlineNote() : "") + home0();
   if (!API.token) return authView();
   return `${tripsCard()}${home0()}`;
 };
@@ -198,7 +201,8 @@ dpic = function (n, el) { if (!ready()) return dpic0(n, el); const f = el.files[
 /* ---------- start ---------- */
 (async function apiInit() {
   try { const r = await fetch("/health"); API.on = r.ok && (await r.json()).status === "ok"; } catch (e) { API.on = false; }
-  if (!API.on) return;
+  API.checked = true;
+  if (!API.on) { render(); return; }
   try { const d = await apiCall("/destinations"); API.dest = { states: d.states, counts: {}, food: d.food || {} }; Object.values(d.states).flat().forEach(c => { API.dest.counts[c.name] = c.places; }); } catch (e) {}
   S.state = "Rajasthan"; S.cities = ["Jaipur"]; S.cd = { Jaipur: S.days };
   const cat = await apiCall("/places?full=true");
