@@ -103,8 +103,13 @@ const home0 = home;
 home = function () {
   if (!API.on) return home0();
   if (!API.token) return authView();
-  return `<div class="row"><span class="mut">${esc(API.me ? API.me.email : "")}</span><button class="btn sm alt" onclick="logout()">Log out</button></div>${tripsCard()}${home0()}
-<div class="card"><b>Your data</b><div class="row" style="margin-top:8px;gap:8px"><button class="btn sm alt" onclick="exportData()">Export my data</button><button class="btn sm alt" onclick="deleteAcct()">Delete account</button>${GA.id ? `<button class="btn sm alt" onclick="gaToggle()">Analytics cookies: ${GA.ok() ? "on" : "off"}</button>` : ""}</div></div>`;
+  return `${tripsCard()}${home0()}`;
+};
+/* Account and data controls live in the side menu (index.html drawer). */
+menuExtra = function () {
+  if (!(API.on && API.token)) return "";
+  return `<div class="card"><b>Account</b><div class="mut" style="margin:4px 0 10px;overflow-wrap:anywhere">${esc(API.me ? API.me.email : "")}</div><button class="btn sm alt" onclick="S.menu=0;logout()">Log out</button></div>
+<div class="card"><b>Your data</b><div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn sm alt" onclick="exportData()">Export my data</button><button class="btn sm alt" onclick="S.menu=0;deleteAcct()">Delete account</button>${GA.id ? `<button class="btn sm alt" onclick="gaToggle()">Analytics cookies: ${GA.ok() ? "on" : "off"}</button>` : ""}</div></div>`;
 };
 
 /* ---------- write-through wrappers ---------- */
@@ -442,7 +447,7 @@ function gaBanner() {
   if (document.getElementById("td-consent")) return;
   const d = document.createElement("div"); d.id = "td-consent"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Analytics cookies");
   d.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));width:calc(100% - 32px);max-width:398px;z-index:6;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:14px";
-  d.innerHTML = `<b>Help us improve TripDay?</b><div class="mut" style="margin:4px 0 10px">We would like to use Google Analytics cookies to count visits and see which screens people use. Your trips, notes and photos are never shared. You can change this later under Your data.</div><div class="row" style="gap:8px"><button class="btn sm" style="flex:1;margin:0" onclick="gaChoice(true)">Allow</button><button class="btn sm alt" style="flex:1;margin:0" onclick="gaChoice(false)">No thanks</button></div>`;
+  d.innerHTML = `<b>Help us improve TripDay?</b><div class="mut" style="margin:4px 0 10px">We would like to use Google Analytics cookies to count visits and see which screens people use. Your trips, notes and photos are never shared. You can change this later in the ☰ menu under Your data.</div><div class="row" style="gap:8px"><button class="btn sm" style="flex:1;margin:0" onclick="gaChoice(true)">Allow</button><button class="btn sm alt" style="flex:1;margin:0" onclick="gaChoice(false)">No thanks</button></div>`;
   document.body.appendChild(d);
 }
 (function wrapForAnalytics() {
