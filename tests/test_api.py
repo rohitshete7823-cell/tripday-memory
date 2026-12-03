@@ -181,7 +181,7 @@ def test_connected_app_is_served(client):
     r = client.get("/app/")
     assert r.status_code == 200 and "TripDay" in r.text and 'src="api.js"' in r.text
     assert "apiCall" in client.get("/app/api.js").text
-    assert client.get("/", follow_redirects=False).headers["location"] == "/app/"
+    assert client.get("/", follow_redirects=False).headers["location"] == "/cities"
 
 
 def test_full_catalogue_and_place_detail(client):
@@ -308,3 +308,52 @@ def test_config_passes_only_a_valid_analytics_id(client):
             assert client.get("/config").json() == {"ga_id": expected}, value
     finally:
         settings.ga_id = old
+
+def test_city_pages_sitemap_and_robots(client):
+    from app import data
+    from app.public import slug
+    idx = client.get("/cities")
+    assert idx.status_code == 200 and "/city/jaipur" in idx.text and "Ladakh" in idx.text
+    for c in ("Jaipur", "Chhatrapati Sambhajinagar", "Havelock (Swaraj Dweep)", "Leh"):
+        r = client.get(f"/city/{slug(c)}")
+        assert r.status_code == 200, c
+        assert "Sample 2-day itinerary" in r.text and "Best time to visit" in r.text and 'rel="canonical"' in r.text and "application/ld+json" in r.text
+        assert "/app/?city=" in r.text
+    assert client.get("/city/atlantis").status_code == 404
+    sm = client.get("/sitemap.xml")
+    assert sm.headers["content-type"].startswith("application/xml") and sm.text.count("<url>") == 3 + sum(len(v) for v in data.STATES.values())
+    rb = client.get("/robots.txt").text
+    assert "Sitemap: " in rb and "Disallow: /shared/" in rb
+    assert "Delete account" in client.get("/privacy").text
+
+
+def test_share_plan_read_only_link(client, auth):
+    t = mk(client, auth)
+    assert t["shared"] is False
+    url = client.post(f"/trips/{t['id']}/share", headers=auth).json()["url"]
+    assert client.post(f"/trips/{t['id']}/share", headers=auth).json()["url"] == url  # same link when shared again
+    token = url.rsplit("/", 1)[1]
+    page = client.get(f"/shared/{token}")
+    assert page.status_code == 200 and "noindex" in page.text and "Day 1" in page.text and "og:title" in page.text
+    assert "@example.com" not in page.text  # no owner email on the shared page
+    assert client.get(f"/trips/{t['id']}", headers=auth).json()["shared"] is True
+    other = signup(client, "sharer-other@example.com")
+    assert client.post(f"/trips/{t['id']}/share", headers=other).status_code == 404
+    assert client.delete(f"/trips/{t['id']}/share", headers=auth).status_code == 204
+    assert client.get(f"/shared/{token}").status_code == 404
+    assert client.get("/shared/short").status_code == 404
+
+
+def test_signup_and_login_attempt_limits(client):
+    from app import routes
+    from app.core import settings
+    settings.rate_limits = True
+    routes._hits.clear()
+    try:
+        codes = [client.post("/auth/register", json={"email": f"rl{i}@example.com", "password": "correct-horse-1"}).status_code for i in range(6)]
+        assert codes[:5] == [201] * 5 and codes[5] == 429
+        bad = [client.post("/auth/login", json={"email": "rl0@example.com", "password": "wrong-password"}).status_code for _ in range(11)]
+        assert bad[:10] == [401] * 10 and bad[10] == 429
+    finally:
+        settings.rate_limits = False
+        routes._hits.clear()

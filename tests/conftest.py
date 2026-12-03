@@ -1,6 +1,6 @@
 import os, tempfile
 _tmp = tempfile.mkdtemp()
-os.environ.update(DATABASE_URL=f"sqlite:///{_tmp}/test.db", MEDIA_DIR=f"{_tmp}/media", ENABLE_SCHEDULER="false", SECRET_KEY="test-secret")
+os.environ.update(DATABASE_URL=f"sqlite:///{_tmp}/test.db", MEDIA_DIR=f"{_tmp}/media", ENABLE_SCHEDULER="false", SECRET_KEY="test-secret", RATE_LIMITS="off")
 import pytest
 from fastapi.testclient import TestClient
 from app.main import app

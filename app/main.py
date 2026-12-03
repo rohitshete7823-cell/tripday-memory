@@ -1,4 +1,5 @@
-import os
+import mimetypes, os
+mimetypes.add_type("application/manifest+json", ".webmanifest")
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -10,13 +11,14 @@ from .core import Base, SessionLocal, engine, settings
 from .data import seed_places
 from .flashback import Mailer, run_due
 from .routes import router
+from .public import router as public_router
 
 
 def ensure_columns():
     """Tiny migration: add columns introduced after a database was first created."""
     have = {c["name"] for c in inspect(engine).get_columns("trips")}
     with engine.begin() as cn:
-        for col in ("cities", "city_days"):
+        for col in ("cities", "city_days", "share_token"):
             if col not in have:
                 cn.execute(text(f"ALTER TABLE trips ADD COLUMN {col} TEXT DEFAULT ''"))
 
@@ -48,6 +50,7 @@ app = FastAPI(title="TripDay API", version="0.1.0", lifespan=lifespan,
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors, allow_methods=["*"], allow_headers=["*"])
 app.add_middleware(GZipMiddleware, minimum_size=2000)  # the place catalogue is large
 app.include_router(router)
+app.include_router(public_router)
 
 
 @app.middleware("http")
@@ -62,7 +65,7 @@ async def security_headers(request, call_next):
 
 @app.get("/", include_in_schema=False)
 def home():
-    return RedirectResponse("/app/")
+    return RedirectResponse("/cities")  # landing page with every destination; the planner is at /app/
 
 
 app.mount("/app", StaticFiles(directory=os.path.join(os.path.dirname(__file__), "static"), html=True), name="app")

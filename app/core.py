@@ -28,6 +28,8 @@ class Settings:
         self.smtp_password = e("SMTP_PASSWORD", "")
         self.mail_from = e("MAIL_FROM", "TripDay <no-reply@example.com>")
         self.ga_id = e("GA_MEASUREMENT_ID", "").strip()  # Google Analytics 4, e.g. G-ABC123XYZ; empty = no analytics
+        self.contact_email = e("CONTACT_EMAIL", "").strip()  # shown on the privacy page; empty = point to in-app feedback
+        self.rate_limits = e("RATE_LIMITS", "on").lower() != "off"  # sign-up and log-in attempt limits
 
 
 settings = Settings()

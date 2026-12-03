@@ -58,6 +58,7 @@ class Trip(Base):
     manual_days: Mapped[str] = mapped_column(Text, default="")
     cities: Mapped[str] = mapped_column(Text, default="")
     city_days: Mapped[str] = mapped_column(Text, default="")
+    share_token: Mapped[str] = mapped_column(String(64), default="")  # set while the owner shares a read-only link
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 

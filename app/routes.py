@@ -1,7 +1,8 @@
-import io, os, re, shutil, uuid
+import io, os, re, secrets, shutil, time as clock, uuid
+from collections import defaultdict, deque
 from datetime import datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse
 from PIL import Image, ImageOps
 from sqlalchemy import func
@@ -93,12 +94,33 @@ def trip_view(db, trip, mode="auto", buffer=15, rain=False):
         out.append({"day_index": d, "date": dt.isoformat(), "weekday": dt.strftime("%A"), "city": city_of_day(segs, d), "manual": is_manual(trip, d),
                     "earliest_min": arrive.get(d, 0), "transfer": next((t for t in transfers if t["day_index"] == d), None), "stops": items,
                     "total_km": round(planner.route_len([p for p, _, _ in sched]), 2)})
-    return {"id": trip.id, "city": trip.city, "start_date": trip.start_date.isoformat(), "cities": segs, "transfers": transfers, "days": out}
+    return {"id": trip.id, "city": trip.city, "start_date": trip.start_date.isoformat(), "cities": segs, "transfers": transfers, "days": out,
+            "shared": bool(trip.share_token)}
 
 
 # ---------- auth & account ----------
+_hits: dict = defaultdict(deque)
+
+
+def limit(key: str, most: int, per_seconds: int):
+    """Simple in-memory attempt limit (the app runs as one instance). Raises 429 when exceeded."""
+    if not settings.rate_limits:
+        return
+    now, q = clock.monotonic(), _hits[key]
+    while q and now - q[0] > per_seconds:
+        q.popleft()
+    if len(q) >= most:
+        raise HTTPException(429, f"Too many attempts. Please try again in {max(1, round((per_seconds - (now - q[0])) / 60))} minutes.")
+    q.append(now)
+
+
+def client_ip(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
 @router.post("/auth/register", status_code=201, tags=["auth"])
-def register(body: Credentials, db: Session = Depends(get_db)):
+def register(body: Credentials, request: Request, db: Session = Depends(get_db)):
+    limit("reg:" + client_ip(request), 5, 3600)  # 5 new accounts per hour from one address
     if db.query(User).filter(User.email == body.email).first():
         raise HTTPException(409, "Email already registered")
     u = User(email=body.email, password_hash=hash_pw(body.password), home_country=body.home_country)
@@ -107,7 +129,9 @@ def register(body: Credentials, db: Session = Depends(get_db)):
 
 
 @router.post("/auth/login", tags=["auth"])
-def login(body: Credentials, db: Session = Depends(get_db)):
+def login(body: Credentials, request: Request, db: Session = Depends(get_db)):
+    limit("login:" + client_ip(request), 20, 900)  # per address
+    limit("login:" + body.email.lower(), 10, 900)  # per account, against password guessing
     u = db.query(User).filter(User.email == body.email).first()
     if not u or not check_pw(body.password, u.password_hash):
         raise HTTPException(401, "Wrong email or password")
@@ -242,6 +266,21 @@ def delete_trip(tid: int, user: User = Depends(current_user), db: Session = Depe
         db.query(M).filter(M.trip_id == t.id).delete()
     db.delete(t); db.commit()
     shutil.rmtree(os.path.join(settings.media, str(user.id), str(tid)), ignore_errors=True)
+
+
+@router.post("/trips/{tid}/share", tags=["trips"])
+def share_trip(tid: int, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Turn on a read-only link to this plan (itinerary only: no notes, photos or email)."""
+    trip = own_trip(db, user, tid)
+    if not trip.share_token:
+        trip.share_token = secrets.token_urlsafe(16); db.commit()
+    return {"url": str(request.base_url).rstrip("/") + "/shared/" + trip.share_token}
+
+
+@router.delete("/trips/{tid}/share", status_code=204, tags=["trips"])
+def unshare_trip(tid: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    trip = own_trip(db, user, tid)
+    trip.share_token = ""; db.commit()
 
 
 @router.post("/trips/{tid}/optimize", tags=["trips"])

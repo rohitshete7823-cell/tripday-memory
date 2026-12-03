@@ -31,7 +31,7 @@ function enqueue(fn, refresh) {
 
 /* ---------- loading data into the page ---------- */
 function hydrate(t, keep) {
-  API.trip = t.id; S.date = t.start_date; S.days = t.days.length; API.stop = {};
+  API.trip = t.id; API.shared = !!t.shared; S.date = t.start_date; S.days = t.days.length; API.stop = {};
   API.tripCities = t.cities.map(c => c.city); API.cityOf = t.days.map(d => d.city); API.transfers = t.transfers || [];
   API.earliest = {}; t.days.forEach(d => { if (d.earliest_min) API.earliest[d.day_index] = d.earliest_min; });
   if (!keep) { S.cities = API.tripCities.slice(); S.cd = {}; t.cities.forEach(c => { S.cd[c.city] = c.days; }); }
@@ -72,7 +72,7 @@ function authView() {
   return `<div class="hero"><h1>Sign in to save your trips</h1><p>Your itinerary, photos and flashback are stored in your account.</p></div>
 <div class="card"><label>Email</label><input id="ae" type="email" autocomplete="email"><label>Password (8 or more characters)</label><input id="ap" type="password" autocomplete="current-password">
 <button class="btn" onclick="authGo('login')">Log in</button><button class="btn alt" onclick="authGo('register')">Create account</button>
-<div class="mut" style="margin-top:8px" role="alert">${esc(API.err || "")}</div></div>`;
+<div class="mut" style="margin-top:8px" role="alert">${esc(API.err || "")}</div><div class="mut" style="margin-top:10px;font-size:13px">By creating an account you agree to how we handle your data in our <a href="/privacy" target="_blank" rel="noopener">privacy policy</a>.</div></div>`;
 }
 async function authGo(mode) {
   const email = $("#ae").value.trim(), password = $("#ap").value;
@@ -205,6 +205,12 @@ dpic = function (n, el) { if (!ready()) return dpic0(n, el); const f = el.files[
   if (!API.on) { render(); return; }
   try { const d = await apiCall("/destinations"); API.dest = { states: d.states, counts: {}, food: d.food || {} }; Object.values(d.states).flat().forEach(c => { API.dest.counts[c.name] = c.places; }); } catch (e) {}
   S.state = "Rajasthan"; S.cities = ["Jaipur"]; S.cd = { Jaipur: S.days };
+  /* /app/?city=Munnar (from a city guide page) preselects that destination */
+  try {
+    const want = new URLSearchParams(location.search).get("city");
+    const st = want && API.dest && Object.keys(API.dest.states).find(s => API.dest.states[s].some(c => c.name === want));
+    if (st) { S.state = st; S.cities = [want]; S.cd = { [want]: S.days }; }
+  } catch (e) {}
   const cat = await apiCall("/places?full=true");
   cat.forEach(p => { API.ids[p.name] = p.id; API.byId[p.id] = p.name; });
   syncCatalog(cat);
@@ -451,7 +457,7 @@ function gaBanner() {
   if (document.getElementById("td-consent")) return;
   const d = document.createElement("div"); d.id = "td-consent"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Analytics cookies");
   d.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));width:calc(100% - 32px);max-width:398px;z-index:6;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:14px";
-  d.innerHTML = `<b>Help us improve TripDay?</b><div class="mut" style="margin:4px 0 10px">We would like to use Google Analytics cookies to count visits and see which screens people use. Your trips, notes and photos are never shared. You can change this later in the ☰ menu under Your data.</div><div class="row" style="gap:8px"><button class="btn sm" style="flex:1;margin:0" onclick="gaChoice(true)">Allow</button><button class="btn sm alt" style="flex:1;margin:0" onclick="gaChoice(false)">No thanks</button></div>`;
+  d.innerHTML = `<b>Help us improve TripDay?</b><div class="mut" style="margin:4px 0 10px">We would like to use Google Analytics cookies to count visits and see which screens people use. Your trips, notes and photos are never shared. You can change this later in the ☰ menu under Your data. <a href="/privacy" target="_blank" rel="noopener">Privacy policy</a></div><div class="row" style="gap:8px"><button class="btn sm" style="flex:1;margin:0" onclick="gaChoice(true)">Allow</button><button class="btn sm alt" style="flex:1;margin:0" onclick="gaChoice(false)">No thanks</button></div>`;
   document.body.appendChild(d);
 }
 (function wrapForAnalytics() {
@@ -470,3 +476,30 @@ function gaBanner() {
   let choice = null; try { choice = localStorage.getItem("td_ga"); } catch (e) {}
   if (choice === "yes") gaStart(); else if (choice !== "no") gaBanner();
 })();
+
+/* ================= Share a plan (WhatsApp or any app) ================= */
+/* Creates a read-only link to the itinerary only: no notes, photos or email. The owner can stop sharing at any time. */
+const planBody0 = planBody;
+planBody = function (...a) {
+  const h = planBody0.apply(this, a);
+  if (!ready()) return h;
+  return h + `<div class="card"><b>Share this plan</b><div class="mut" style="margin:4px 0 10px">Friends get a read-only link to the itinerary. Your notes and photos stay private.</div>
+<div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-start"><button class="btn sm" style="margin:0;background:#25d366" onclick="sharePlan('wa')">Share on WhatsApp</button><button class="btn sm alt" style="margin:0" onclick="sharePlan('any')">${navigator.share ? "More ways to share" : "Copy link"}</button>${API.shared ? '<button class="btn sm alt" style="margin:0" onclick="stopSharing()">Stop sharing</button>' : ""}</div></div>`;
+};
+async function sharePlan(how) {
+  const wa = how === "wa" ? window.open("", "_blank") : null;  // open now, so the browser does not block it as a pop-up
+  try {
+    const { url } = await apiCall(`/trips/${API.trip}/share`, { method: "POST" });
+    API.shared = true;
+    const text = `My ${tripTitle()} trip plan (${S.days} day${S.days > 1 ? "s" : ""}) on TripDay: ${url}`;
+    gaEvent("share", { method: how === "wa" ? "whatsapp" : "other" });
+    if (wa) wa.location.href = "https://wa.me/?text=" + encodeURIComponent(text);
+    else if (navigator.share) await navigator.share({ title: "TripDay plan", text: `My ${tripTitle()} trip plan on TripDay`, url }).catch(() => {});
+    else { await navigator.clipboard.writeText(url); toast("Link copied"); }
+  } catch (e) { if (wa) wa.close(); toast("Could not share: " + e.message); }
+  S.keep = 1; render();
+}
+async function stopSharing() {
+  try { await apiCall(`/trips/${API.trip}/share`, { method: "DELETE" }); API.shared = false; toast("Sharing stopped. The old link no longer works."); } catch (e) { toast(e.message); }
+  S.keep = 1; render();
+}
