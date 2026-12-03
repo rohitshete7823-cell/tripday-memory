@@ -3,8 +3,11 @@
 FastAPI backend for the TripDay trip planner prototype: itineraries, route optimisation, photos,
 trip recap, feedback and the "relive your trip" flashback sent one week after a trip ends.
 
+Repository: https://github.com/rohitshete7823-cell/tripday-memory
+
 ## Run
 ```bash
+git clone https://github.com/rohitshete7823-cell/tripday-memory.git && cd tripday-memory
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env          # set SECRET_KEY first
@@ -48,7 +51,7 @@ cloudflared tunnel --url http://localhost:8000      # prints an https://....tryc
 Open that address followed by `/app/` on your phone. Stop the tunnel and the site is gone; your data stays on your computer.
 For flashback links to work, start the server with `BASE_URL=<the https address>`.
 
-**B. Hosted (Render, Railway or Fly.io).** Push this folder to a Git repository, then on Render choose New > Blueprint.
+**B. Hosted (Render, Railway or Fly.io).** On Render choose New > Blueprint and connect `rohitshete7823-cell/tripday-memory`.
 `render.yaml` builds the Dockerfile, creates a `SECRET_KEY`, mounts a 1 GB disk at `/data` and checks `/health`.
 After the first deploy set `BASE_URL` to your https address and redeploy. Open `https://<your-app>/app/`.
 Run only one copy of the app (the flashback scheduler and SQLite are single-instance).

@@ -1,4 +1,4 @@
-# One-click deploy on Render: New + > Blueprint > pick this repo.
+# One-click deploy on Render: New + > Blueprint > pick rohitshete7823-cell/tripday-memory.
 # Free web services have no persistent disk, so trips and photos are lost on every restart.
 # For real testing use a paid instance with the disk below (the disk needs a paid plan).
 services:
