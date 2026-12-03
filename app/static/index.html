@@ -2,7 +2,6 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TripDay – Day Planner</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
 <style>
 :root{--bg:#ffffff;--card:#ffffff;--soft:#f5f6f8;--ink:#14161a;--mut:#667085;--acc:#0f766e;--acch:#0b5f58;--acc2:#e7962b;--ok:#15803d;--warn:#b45309;--bad:#c0392b;--on:#fff;--line:#e6e8ec;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -124,7 +123,55 @@ nav button.on{background:color-mix(in srgb,var(--acc) 16%,transparent);color:var
 .toast{left:calc(50% + 116px);bottom:32px}
 }
 @media (min-width:1400px){#app.v-tips,#app.v-near,#app.v-kit,#app.pt-ex{grid-template-columns:repeat(3,minmax(0,1fr))}}
-</style></head>
+/* ================= Premium 3D layer ================= */
+/* Apple-style system font: SF Pro on iPhone, iPad and Mac; the device's own UI font elsewhere. */
+:root{--sys:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue","Segoe UI",Roboto,system-ui,sans-serif;
+--depth1:0 1px 1px rgba(16,24,40,.04),0 2px 6px -1px rgba(16,24,40,.06);
+--depth2:0 1px 2px rgba(16,24,40,.05),0 10px 24px -10px rgba(16,24,40,.18),0 30px 60px -30px rgba(16,24,40,.22);
+--depth3:0 2px 4px rgba(16,24,40,.06),0 18px 36px -12px rgba(16,24,40,.28),0 44px 80px -36px rgba(16,24,40,.32);
+--hl:inset 0 1px 0 rgba(255,255,255,.75);--glass:color-mix(in srgb,var(--card) 78%,transparent);
+--g1:#0f766e;--g2:#1e3a8a;--g3:#7c3aed}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--hl:inset 0 1px 0 rgba(255,255,255,.07);--depth2:0 1px 2px rgba(0,0,0,.4),0 12px 28px -10px rgba(0,0,0,.6),0 30px 60px -30px rgba(0,0,0,.7);--depth3:0 2px 4px rgba(0,0,0,.45),0 20px 40px -12px rgba(0,0,0,.7),0 44px 80px -36px rgba(0,0,0,.8)}}
+:root[data-theme="dark"]{--hl:inset 0 1px 0 rgba(255,255,255,.07);--depth2:0 1px 2px rgba(0,0,0,.4),0 12px 28px -10px rgba(0,0,0,.6),0 30px 60px -30px rgba(0,0,0,.7);--depth3:0 2px 4px rgba(0,0,0,.45),0 20px 40px -12px rgba(0,0,0,.7),0 44px 80px -36px rgba(0,0,0,.8)}
+body,button,input,select,textarea{font-family:var(--sys)}
+h1,h2,h3,.step b,nav::before{font-family:var(--sys)!important;letter-spacing:-.022em}
+h1{font-weight:800}h2,h3{font-weight:700}
+/* soft colour-mesh background with depth */
+body::before{background-image:radial-gradient(60vmax 50vmax at 8% -10%,color-mix(in srgb,var(--g1) 20%,transparent),transparent 60%),radial-gradient(50vmax 45vmax at 105% 10%,color-mix(in srgb,var(--g3) 14%,transparent),transparent 60%),radial-gradient(60vmax 50vmax at 50% 115%,color-mix(in srgb,var(--g2) 14%,transparent),transparent 60%),var(--bgphoto,none)!important;background-size:cover!important}
+body{background:var(--soft)}
+/* cards float on layered shadows with a lit top edge */
+.card{background:var(--glass);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:20px;box-shadow:var(--hl),var(--depth2)}
+.tilt{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateZ(0);transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s;will-change:transform;transform-style:preserve-3d}
+.tilt.on{transition:transform .08s linear,box-shadow .2s;box-shadow:var(--hl),var(--depth3)}
+.tilt.on::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(240px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.22),transparent 60%)}
+.card.stop,.art figure,.hero{position:relative}
+/* hero: deep gradient with floating 3D spheres */
+.hero{background:linear-gradient(135deg,var(--g1) 0%,var(--g2) 62%,var(--g3) 120%)!important;color:#fff!important;border:0!important;overflow:hidden;box-shadow:var(--hl),var(--depth3);isolation:isolate}
+.hero h1,.hero p{color:#fff!important;position:relative;z-index:1}.hero p{opacity:.86}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;z-index:0;pointer-events:none;animation:float 9s ease-in-out infinite}
+.hero::before{width:180px;height:180px;right:-40px;top:-50px;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.95),rgba(255,255,255,.35) 22%,rgba(45,212,191,.55) 48%,rgba(15,118,110,.2) 72%,transparent 74%);filter:drop-shadow(0 20px 30px rgba(0,0,0,.25))}
+.hero::after{width:90px;height:90px;right:18px;bottom:-46px;background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.9),rgba(255,255,255,.3) 20%,rgba(167,139,250,.65) 50%,rgba(124,58,237,.2) 72%,transparent 74%);animation-delay:-4.5s;filter:drop-shadow(0 14px 22px rgba(0,0,0,.25))}
+@keyframes float{0%,100%{transform:translate3d(0,0,0) rotate(0)}50%{transform:translate3d(-10px,14px,0) rotate(8deg)}}
+/* raised, pressable buttons */
+.btn{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 88%,#fff),var(--acc));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 1px 2px rgba(16,24,40,.12),0 8px 18px -8px color-mix(in srgb,var(--acc) 80%,transparent);border:0;transition:transform .12s,box-shadow .2s,filter .2s}
+.btn:hover{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 80%,#fff),var(--acch))}
+.btn:active{transform:translateY(1px) scale(.985);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 1px 2px rgba(16,24,40,.12)}
+.btn.alt{background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--card) 92%,var(--ink)));box-shadow:var(--hl),var(--depth1);border:1px solid var(--line)}
+.tabs button,.vote,.chips button{box-shadow:var(--hl),var(--depth1)}
+.tabs button.on{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 85%,#fff),var(--acc));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 14px -6px color-mix(in srgb,var(--acc) 80%,transparent)}
+select,input,textarea{box-shadow:inset 0 1px 2px rgba(16,24,40,.06)!important}
+/* stop thumbnails look like glossy 3D tiles */
+.thumb{border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -6px 12px rgba(0,0,0,.18),0 10px 18px -8px rgba(16,24,40,.45);text-shadow:0 2px 4px rgba(0,0,0,.25);transform:translateZ(30px)}
+.art figure{box-shadow:var(--hl),var(--depth2);overflow:hidden}
+.seg{box-shadow:var(--hl),var(--depth1)}
+/* glass navigation and menu */
+nav{background:var(--glass)!important;backdrop-filter:blur(22px) saturate(1.6)!important;-webkit-backdrop-filter:blur(22px) saturate(1.6)!important;box-shadow:var(--hl),var(--depth2)}
+.menubtn{box-shadow:var(--hl),var(--depth2);background:var(--glass)}
+.drawer{background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5)}
+@media (max-width:899px){
+nav{left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:406px;border:1px solid color-mix(in srgb,var(--line) 80%,transparent)!important;border-radius:22px;padding:6px 0!important}
+#app{padding-bottom:110px}.toast{bottom:96px}}
+@media (prefers-reduced-motion:reduce){.hero::before,.hero::after{animation:none}.tilt,.tilt.on{transform:none!important;transition:none}}</style></head>
 <body><div id="app"></div>
 <script>
 const P=[
@@ -375,4 +422,26 @@ window.addEventListener("popstate",()=>{S.menu=0;const p=S.hist.pop();if(!p)retu
 function render(){if(!S.restoring&&S.lastV&&S.lastV.view!==S.view){S.hist.push(S.lastV);if(S.hist.length>50)S.hist.shift();try{history.pushState({td:S.hist.length},"")}catch(e){}}S.restoring=0;S.lastV=snap();const v=S.view,y=window.scrollY;let h=({home,plan,detail,add,near,tips,prep,safe,kit,diary,recap,wrap})[v]();if(v!=="home"&&v!=="plan"&&!h.includes('class="back"'))h=`<button class="back" onclick="goBack('${S.plan?"plan":"home"}')">‹ Back</button>`+h;const A=$("#app");A.className="v-"+v+(v==="plan"?" pt-"+(S.pt=="bud"&&!S.useBud?"itin":(S.pt||"itin")):"");A.innerHTML=loc(h+nav())+drawer();const k=v+"|"+S.tab+"|"+(v==="plan"?S.pt:"");if(S.keep||k===S.vk)window.scrollTo(0,y);else window.scrollTo(0,0);S.keep=0;S.vk=k}
 try{const b=localStorage.getItem("td_bg");if(b)document.documentElement.style.setProperty("--bgphoto",'url("'+b+'")')}catch(e){}
 render();
-</script><script src="api.js"></script></body></html>
+</script><script src="api.js"></script><script>
+/* 3D tilt: cards lean toward the pointer or finger. Off for reduced-motion. */
+(function(){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const SEL=".card.stop,.card[onclick],.art figure,.hero";
+  let el=null;
+  function move(e){
+    const t=e.target.closest&&e.target.closest(SEL);
+    if(el&&el!==t)reset();
+    if(!t)return;
+    el=t;const r=t.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height,m=t.classList.contains("hero")?4:7;
+    t.classList.add("tilt","on");
+    t.style.setProperty("--ry",((x-.5)*m).toFixed(2)+"deg");t.style.setProperty("--rx",((.5-y)*m).toFixed(2)+"deg");
+    t.style.setProperty("--mx",(x*100).toFixed(1)+"%");t.style.setProperty("--my",(y*100).toFixed(1)+"%");
+  }
+  function reset(){if(!el)return;el.classList.remove("on");el.style.setProperty("--rx","0deg");el.style.setProperty("--ry","0deg");el=null}
+  document.addEventListener("pointermove",move,{passive:true});
+  document.addEventListener("pointerdown",move,{passive:true});
+  ["pointerup","pointercancel","pointerleave","scroll"].forEach(n=>document.addEventListener(n,reset,{passive:true,capture:n==="scroll"}));
+  /* keep the resting tilt class on every card so its return movement is smooth */
+  new MutationObserver(()=>document.querySelectorAll(SEL).forEach(c=>c.classList.add("tilt"))).observe(document.getElementById("app"),{childList:true});
+})();
+</script></body></html>
