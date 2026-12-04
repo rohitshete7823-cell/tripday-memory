@@ -205,19 +205,18 @@ dpic = function (n, el) { if (!ready()) return dpic0(n, el); const f = el.files[
   API.checked = true;
   if (!API.on) { render(); return; }
   try { const d = await apiCall("/destinations"); API.dest = { states: d.states, counts: {}, food: d.food || {} }; Object.values(d.states).flat().forEach(c => { API.dest.counts[c.name] = c.places; }); } catch (e) {}
-  S.state = "Rajasthan"; S.cities = API.dest ? API.dest.states.Rajasthan.map(c => c.name).slice(0, 5) : ["Jaipur"]; autoSplit();
+  S.state = "Rajasthan"; S.cities = ["Jaipur"]; S.cd = { Jaipur: S.days };
   /* /app/?city=Munnar (from a city guide page) preselects that destination */
   try {
     const want = new URLSearchParams(location.search).get("city");
     const st = want && API.dest && Object.keys(API.dest.states).find(s => API.dest.states[s].some(c => c.name === want));
-    if (st) { S.state = st; S.cities = [want]; autoSplit(); }
+    if (st) { S.state = st; S.cities = [want]; S.cd = { [want]: S.days }; }
   } catch (e) {}
   const cat = await apiCall("/places?full=true");
   cat.forEach(p => { API.ids[p.name] = p.id; API.byId[p.id] = p.name; });
   syncCatalog(cat);
   if (API.token) { try { API.me = await apiCall("/me"); await loadTrips(); } catch (e) {} }
   render();
-  if (S.cities.length > 1) bestOrder(true);
 })();
 
 /* ================= remaining screens, read from the API ================= */
@@ -365,8 +364,7 @@ function autoSplit() {
   const ds = splitDays(S.days, S.cities.map(c => (API.dest && API.dest.counts[c]) || 5)); S.cd = {}; S.cities.forEach((c, i) => { S.cd[c] = ds[i]; });
 }
 setTotal = function (n) { S.days = Math.max(S.cities.length, Math.min(365, Math.floor(+n) || 1)); autoSplit(); S.keep = 1; render(); };
-/* Choosing a state selects all of its cities (up to 5) in the best road order; tap a city to leave it out. */
-function pickState(st) { S.state = st; S.cities = API.dest.states[st].map(c => c.name).slice(0, 5); autoSplit(); if (S.cities.length > 1) bestOrder(); else { S.keep = 1; render(); } }
+function pickState(st) { S.state = st; S.cities = [API.dest.states[st][0].name]; autoSplit(); S.keep = 1; render(); }
 function toggleCity(c) {
   if (S.cities.includes(c)) { if (S.cities.length > 1) S.cities = S.cities.filter(x => x !== c); }
   else if (S.cities.length < 5) S.cities = S.cities.concat(c);
@@ -375,12 +373,12 @@ function toggleCity(c) {
 function allCities() { S.cities = API.dest.states[S.state].map(c => c.name).slice(0, 5); autoSplit(); bestOrder(); }
 function moveCity(i, d) { const j = i + d; if (j < 0 || j >= S.cities.length) return; [S.cities[i], S.cities[j]] = [S.cities[j], S.cities[i]]; S.keep = 1; render(); }
 function cityDay(c, d) { S.cd[c] = Math.max(1, (S.cd[c] || 1) + d); S.days = S.cities.reduce((a, x) => a + S.cd[x], 0); S.keep = 1; render(); }
-async function bestOrder(quiet) {
+async function bestOrder() {
   if (S.cities.length < 2) { S.keep = 1; render(); return; }
   try {
     const r = await apiCall("/destinations/route?cities=" + encodeURIComponent(S.cities.join(","))); S.cities = r.order;
-    if (!quiet) toast("Best order: " + dist(r.total_km, 0) + " of road travel (sample distances)");
-  } catch (e) { if (!quiet) toast(e.message); }
+    toast("Best order: " + dist(r.total_km, 0) + " of road travel (sample distances)");
+  } catch (e) { toast(e.message); }
   S.keep = 1; render();
 }
 destUI = function () {
