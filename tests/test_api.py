@@ -321,7 +321,7 @@ def test_city_pages_sitemap_and_robots(client):
         assert "/app/?city=" in r.text
     assert client.get("/city/atlantis").status_code == 404
     sm = client.get("/sitemap.xml")
-    assert sm.headers["content-type"].startswith("application/xml") and sm.text.count("<url>") == 3 + sum(len(v) for v in data.STATES.values())
+    assert sm.headers["content-type"].startswith("application/xml") and sm.text.count("<url>") == 4 + sum(len(v) for v in data.STATES.values())
     rb = client.get("/robots.txt").text
     assert "Sitemap: " in rb and "Disallow: /shared/" in rb
     assert "Delete account" in client.get("/privacy").text
@@ -370,3 +370,10 @@ def test_search_console_verification_file(client):
         assert client.get("/google0000000000000000.html").status_code == 404
     finally:
         settings.google_verify = old
+
+def test_help_page_covers_every_tab(client):
+    r = client.get("/help")
+    assert r.status_code == 200 and 'rel="canonical"' in r.text
+    for section in ('id="plan"', 'id="nearby"', 'id="tips"', 'id="safety"', 'id="kit"', 'id="share"', 'id="menu"', 'id="install"'):
+        assert section in r.text, section
+    assert 'href="/help"' in client.get("/cities").text  # footer link on every public page

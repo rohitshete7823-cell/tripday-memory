@@ -72,7 +72,8 @@ function authView() {
   return `<div class="hero"><h1>Sign in to save your trips</h1><p>Your itinerary, photos and flashback are stored in your account.</p></div>
 <div class="card"><label>Email</label><input id="ae" type="email" autocomplete="email"><label>Password (8 or more characters)</label><input id="ap" type="password" autocomplete="current-password">
 <button class="btn" onclick="authGo('login')">Log in</button><button class="btn alt" onclick="authGo('register')">Create account</button>
-<div class="mut" style="margin-top:8px" role="alert">${esc(API.err || "")}</div><div class="mut" style="margin-top:10px;font-size:13px">By creating an account you agree to how we handle your data in our <a href="/privacy" target="_blank" rel="noopener">privacy policy</a>.</div></div>`;
+<div class="mut" style="margin-top:8px" role="alert">${esc(API.err || "")}</div><div class="mut" style="margin-top:10px;font-size:13px">By creating an account you agree to how we handle your data in our <a href="/privacy" target="_blank" rel="noopener">privacy policy</a>.</div></div>
+<div class="card" style="display:flex;gap:12px;align-items:center"><span style="font-size:24px">❓</span><span>New to TripDay? <a href="/help" target="_blank" rel="noopener">See how every feature works</a> or <a href="/cities">browse 150 destinations</a>.</span></div>`;
 }
 async function authGo(mode) {
   const email = $("#ae").value.trim(), password = $("#ap").value;
@@ -106,7 +107,7 @@ const home0 = home;
 home = function () {
   if (!API.on) return (API.checked ? offlineNote() : "") + home0();
   if (!API.token) return authView();
-  return `${tripsCard()}${home0()}`;
+  return `${tripsCard()}${home0()}<p class="mut" style="text-align:center;margin:18px 0 6px">Need a hand? <a href="/help" target="_blank" rel="noopener">How to use TripDay</a></p>`;
 };
 /* Account and data controls live in the side menu (index.html drawer). */
 menuExtra = function () {
