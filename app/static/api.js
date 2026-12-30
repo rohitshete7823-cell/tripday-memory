@@ -68,24 +68,42 @@ async function delTrip(id) {
 }
 
 /* ---------- sign in ---------- */
+const isGuest = () => !!(API.me && API.me.guest);
+function openAuth(mode) { S.auth = mode; S.menu = 0; API.err = ""; S.view = "home"; S.tab = "plan"; S.keep = 0; render(); }
 function authView() {
-  return `<div class="hero"><h1>Sign in to save your trips</h1><p>Your itinerary, photos and flashback are stored in your account.</p></div>
-<div class="card"><label>Email</label><input id="ae" type="email" autocomplete="email"><label>Password (8 or more characters)</label><input id="ap" type="password" autocomplete="current-password">
-<button class="btn" onclick="authGo('login')">Log in</button><button class="btn alt" onclick="authGo('register')">Create account</button>
+  const g = isGuest(), reg = S.auth === "register";
+  const title = reg ? (g ? "Save your trips with a free account" : "Create your free account") : "Log in to TripDay";
+  const sub = reg ? (g ? "Everything you planned as a guest stays: trips, notes and photos, on any device." : "Your trips, photos and notes are saved and open on any device.")
+    : (g ? "Your guest trips on this device will be added to your account." : "Open your saved trips on this device.");
+  return `<div class="hero"><h1>${title}</h1><p>${sub}</p></div>
+<div class="card"><label>Email</label><input id="ae" type="email" autocomplete="email"><label>Password (8 or more characters)</label><input id="ap" type="password" autocomplete="${reg ? "new-password" : "current-password"}">
+<button class="btn" onclick="authGo('${reg ? "register" : "login"}')">${reg ? "Create account" : "Log in"}</button>
+<button class="btn alt" onclick="openAuth('${reg ? "login" : "register"}')">${reg ? "I already have an account" : "Create a free account"}</button>
 <div class="mut" style="margin-top:8px" role="alert">${esc(API.err || "")}</div><div class="mut" style="margin-top:10px;font-size:13px">By creating an account you agree to how we handle your data in our <a href="/privacy" target="_blank" rel="noopener">privacy policy</a>.</div></div>
-<div class="card" style="display:flex;gap:12px;align-items:center"><span style="font-size:24px">❓</span><span>New to TripDay? <a href="/help" target="_blank" rel="noopener">See how every feature works</a> or <a href="/cities">browse 150 destinations</a>.</span></div>`;
+<button class="btn alt" onclick="S.auth=null;S.keep=0;render()">${g ? "Not now, keep planning" : "Continue without an account"}</button>`;
+}
+async function startGuest() {
+  const r = await apiCall("/auth/guest", { method: "POST" });
+  API.token = r.access_token; try { localStorage.setItem("td_tok", API.token); } catch (e) {}
+  API.me = await apiCall("/me");
 }
 async function authGo(mode) {
-  const email = $("#ae").value.trim(), password = $("#ap").value;
+  const email = $("#ae").value.trim(), password = $("#ap").value, wasGuest = isGuest(), guestTok = API.token;
   try {
-    const r = await apiCall("/auth/" + mode, { method: "POST", json: { email, password, home_country: S.hc } });
+    let r;
+    if (mode === "register" && wasGuest) r = await apiCall("/auth/upgrade", { method: "POST", json: { email, password, home_country: S.hc } });
+    else r = await apiCall("/auth/" + mode, { method: "POST", json: { email, password, home_country: S.hc } });
     API.token = r.access_token; try { localStorage.setItem("td_tok", API.token); } catch (e) {}
-    API.err = ""; API.me = await apiCall("/me"); await loadTrips();
+    let moved = 0;
+    if (mode === "login" && wasGuest) { try { moved = (await apiCall("/auth/claim", { method: "POST", json: { guest_token: guestTok } })).moved; } catch (e) {} }
+    API.err = ""; API.me = await apiCall("/me"); await loadTrips(); S.auth = null;
+    toast(mode === "register" ? (wasGuest ? "Account created. Your trips are saved." : "Welcome to TripDay") : (moved ? `Logged in. ${moved} guest trip${moved > 1 ? "s" : ""} added to your account.` : "Logged in"));
+    gaEvent(mode === "register" ? "sign_up" : "login", { from_guest: wasGuest });
   } catch (e) { API.err = e.message; }
   S.keep = 1; render();
 }
 function logout(silent) {
-  API.token = null; API.me = null; API.trip = null; API.list = []; S.plan = null; S.view = "home"; S.tab = "plan";
+  S.auth = null; API.token = null; API.me = null; API.trip = null; API.list = []; S.plan = null; S.view = "home"; S.tab = "plan";
   try { localStorage.removeItem("td_tok"); } catch (e) {}
   if (!silent) render();
 }
@@ -103,15 +121,22 @@ const tripsCard = () => !API.list.length ? "" : `<div class="card"><b>Your saved
 /* Shown when this page cannot reach the TripDay server (opened as a file or from another site): only the built-in Jaipur demo works then. */
 const LIVE_APP = "https://tripday-yjw1.onrender.com/app/";
 const offlineNote = () => `<div class="card" role="status" style="border:1px solid var(--warn)"><b>Demo copy: not connected</b><div class="mut" style="margin:4px 0 10px">This copy of TripDay is not connected to the server, so only the Jaipur demo works and nothing is saved. All states, cities and features are in the full app.</div><a class="btn" style="display:inline-block;text-decoration:none;text-align:center" href="${LIVE_APP}">Open the full app</a></div>`;
+const guestNote = () => !API.token
+  ? `<div class="card" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span><b>Plan your trip, no sign-up needed</b><br><span class="mut">Have an account? Log in to see your saved trips.</span></span><button class="btn sm alt" style="margin:0" onclick="openAuth('login')">Log in</button></div>`
+  : isGuest() ? `<div class="card" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span><b>You're planning as a guest</b><br><span class="mut">Trips stay on this device for ${30} days. Create a free account to keep them for good.</span></span><span class="row" style="gap:8px"><button class="btn sm" style="margin:0" onclick="openAuth('register')">Create account</button><button class="btn sm alt" style="margin:0" onclick="openAuth('login')">Log in</button></span></div>` : "";
 const home0 = home;
 home = function () {
   if (!API.on) return (API.checked ? offlineNote() : "") + home0();
-  if (!API.token) return authView();
-  return `${tripsCard()}${home0()}<p class="mut" style="text-align:center;margin:18px 0 6px">Need a hand? <a href="/help" target="_blank" rel="noopener">How to use TripDay</a></p>`;
+  if (S.auth) return authView();
+  return `${guestNote()}${tripsCard()}${home0()}<p class="mut" style="text-align:center;margin:18px 0 6px">Need a hand? <a href="/help" target="_blank" rel="noopener">How to use TripDay</a></p>`;
 };
 /* Account and data controls live in the side menu (index.html drawer). */
 menuExtra = function () {
-  if (!(API.on && API.token)) return "";
+  if (!API.on) return "";
+  const signIn = `<div class="row" style="gap:8px;justify-content:flex-start;flex-wrap:wrap"><button class="btn sm" style="margin:0" onclick="openAuth('register')">Create account</button><button class="btn sm alt" style="margin:0" onclick="openAuth('login')">Log in</button></div>`;
+  if (!API.token) return `<div class="card"><b>Account</b><div class="mut" style="margin:4px 0 10px">You can plan without an account. Sign in to keep trips on any device.</div>${signIn}</div>`;
+  if (isGuest()) return `<div class="card"><b>Account</b><div class="mut" style="margin:4px 0 10px">Guest: trips are kept on this device for 30 days.</div>${signIn}</div>
+<div class="card"><b>Your data</b><div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn sm alt" onclick="exportData()">Export my data</button><button class="btn sm alt" onclick="S.menu=0;deleteAcct()">Delete guest data</button>${GA.id ? `<button class="btn sm alt" onclick="gaToggle()">Analytics cookies: ${GA.ok() ? "on" : "off"}</button>` : ""}</div></div>`;
   return `<div class="card"><b>Account</b><div class="mut" style="margin:4px 0 10px;overflow-wrap:anywhere">${esc(API.me ? API.me.email : "")}</div><button class="btn sm alt" onclick="S.menu=0;logout()">Log out</button></div>
 <div class="card"><b>Your data</b><div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn sm alt" onclick="exportData()">Export my data</button><button class="btn sm alt" onclick="S.menu=0;deleteAcct()">Delete account</button>${GA.id ? `<button class="btn sm alt" onclick="gaToggle()">Analytics cookies: ${GA.ok() ? "on" : "off"}</button>` : ""}</div></div>`;
 };
@@ -150,6 +175,13 @@ make = function () {
   apiCall("/trips", { method: "POST", json: body })
     .then(async t => { S.loading = 0; hydrate(t, false); await loadTrips(); S.keep = 1; render(); })
     .catch(e => { S.loading = 0; S.plan = null; S.view = "home"; toast("Trip not saved: " + e.message); S.keep = 1; render(); });
+};
+const makeSigned = make;
+make = function () {
+  if (!(API.on && !API.token)) return makeSigned();
+  S.plan = Array.from({ length: S.days }, () => []); S.day = 0; S.loading = 1;
+  startGuest().then(() => makeSigned())
+    .catch(e => { S.loading = 0; S.plan = null; S.view = "home"; toast("Could not start planning: " + e.message); S.keep = 1; render(); });
 };
 
 wrapFn("dnset", a => { if (a[1] === "t") API.raw["d" + a[0]] = a[2]; }, a => {

@@ -7,6 +7,10 @@ EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 PHONE = re.compile(r"^\+?\d[\d\s-]{6,18}\d$")
 
 
+class ClaimIn(BaseModel):
+    guest_token: str = Field(min_length=10, max_length=2000)
+
+
 class Credentials(BaseModel):
     email: str
     password: str = Field(min_length=8, max_length=128)

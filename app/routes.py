@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from . import data, planner
 from .core import check_pw, current_user, get_db, hash_pw, make_token, read_token, settings, utcnow
 from .models import DayLog, Feedback, Flashback, LocalTip, Photo, Place, PlaceLog, Stop, Trip, User
-from .schemas import (AddStopIn, Credentials, FeedbackIn, FlashbackIn, LogIn, OptimizeIn, PHONE, EMAIL, ReorderIn, TipIn, TripIn)
+from .schemas import (AddStopIn, ClaimIn, Credentials, FeedbackIn, FlashbackIn, LogIn, OptimizeIn, PHONE, EMAIL, ReorderIn, TipIn, TripIn)
 
 router = APIRouter()
 MAX_UPLOAD, MAX_PHOTOS = 10 * 1024 * 1024, 300
@@ -138,9 +138,68 @@ def login(body: Credentials, request: Request, db: Session = Depends(get_db)):
     return {"access_token": make_token({"sub": str(u.id), "kind": "access"}, 7), "token_type": "bearer"}
 
 
+GUEST_DAYS = 30  # guest accounts and their trips are deleted this many days after they were created
+
+
+@router.post("/auth/guest", status_code=201, tags=["auth"])
+def guest(request: Request, db: Session = Depends(get_db)):
+    """Start planning without signing up. The guest can later turn into a full account with /auth/upgrade."""
+    limit("guest:" + client_ip(request), 20, 3600)
+    u = User(email=f"guest-{secrets.token_hex(8)}@guest.tripday.invalid", password_hash=hash_pw(secrets.token_urlsafe(24)), is_guest=True)
+    db.add(u); db.commit()
+    return {"access_token": make_token({"sub": str(u.id), "kind": "access"}, GUEST_DAYS), "token_type": "bearer", "guest": True}
+
+
+@router.post("/auth/upgrade", tags=["auth"])
+def upgrade(body: Credentials, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Turn the current guest into a full account, keeping every trip, photo and note."""
+    limit("reg:" + client_ip(request), 5, 3600)
+    if not user.is_guest:
+        raise HTTPException(400, "This account is already registered")
+    if db.query(User).filter(User.email == body.email).first():
+        raise HTTPException(409, "Email already registered. Log in instead and your guest trips will move to that account.")
+    user.email, user.password_hash, user.home_country, user.is_guest = body.email, hash_pw(body.password), body.home_country, False
+    db.commit()
+    return {"access_token": make_token({"sub": str(user.id), "kind": "access"}, 7), "token_type": "bearer"}
+
+
+@router.post("/auth/claim", tags=["auth"])
+def claim(body: ClaimIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """After logging in, move the trips made as a guest on this device into the signed-in account."""
+    try:
+        gid = int(read_token(body.guest_token, "access")["sub"])
+    except HTTPException:
+        return {"moved": 0}
+    g = db.get(User, gid)
+    if not g or not g.is_guest or g.id == user.id:
+        return {"moved": 0}
+    trips = db.query(Trip).filter(Trip.user_id == g.id).all()
+    old_dir, new_dir = os.path.join(settings.media, str(g.id)), os.path.join(settings.media, str(user.id))
+    for t in trips:
+        t.user_id = user.id
+        src = os.path.join(old_dir, str(t.id))
+        if os.path.isdir(src):
+            os.makedirs(new_dir, exist_ok=True); shutil.move(src, os.path.join(new_dir, str(t.id)))
+    for ph in db.query(Photo).filter(Photo.user_id == g.id):
+        ph.user_id = user.id; ph.path = ph.path.replace(old_dir, new_dir, 1)
+    for M in (Feedback, Flashback, LocalTip):
+        db.query(M).filter(M.user_id == g.id).update({M.user_id: user.id}, synchronize_session=False)
+    db.flush(); db.delete(g); db.commit()
+    shutil.rmtree(old_dir, ignore_errors=True)
+    return {"moved": len(trips)}
+
+
+def purge_guests(db: Session, days: int = GUEST_DAYS) -> int:
+    """Delete guest accounts (and their trips and photos) older than `days`. Returns how many were removed."""
+    old = db.query(User).filter(User.is_guest.is_(True), User.created_at < utcnow() - timedelta(days=days)).all()
+    for u in old:
+        erase_user(db, u)
+    return len(old)
+
+
 @router.get("/me", tags=["account"])
 def me(user: User = Depends(current_user)):
-    return {"id": user.id, "email": user.email, "home_country": user.home_country}
+    return {"id": user.id, "email": "" if user.is_guest else user.email, "home_country": user.home_country, "guest": bool(user.is_guest)}
 
 
 @router.get("/me/export", tags=["account"])
@@ -156,6 +215,11 @@ def export(user: User = Depends(current_user), db: Session = Depends(get_db)):
 
 @router.delete("/me", status_code=204, tags=["account"])
 def delete_account(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    erase_user(db, user)
+
+
+def erase_user(db: Session, user: User):
+    """Remove an account with all its trips, photos, notes, feedback and tips."""
     ids = [t.id for t in db.query(Trip).filter(Trip.user_id == user.id)]
     for M in (Stop, DayLog, PlaceLog, Photo, Feedback, Flashback):
         if ids:

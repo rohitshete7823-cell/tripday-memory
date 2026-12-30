@@ -10,7 +10,7 @@ from sqlalchemy import inspect, text
 from .core import Base, SessionLocal, engine, settings
 from .data import seed_places
 from .flashback import Mailer, run_due
-from .routes import router
+from .routes import purge_guests, router
 from .public import router as public_router
 
 
@@ -21,6 +21,8 @@ def ensure_columns():
         for col in ("cities", "city_days", "share_token"):
             if col not in have:
                 cn.execute(text(f"ALTER TABLE trips ADD COLUMN {col} TEXT DEFAULT ''"))
+        if "is_guest" not in {c["name"] for c in inspect(engine).get_columns("users")}:
+            cn.execute(text("ALTER TABLE users ADD COLUMN is_guest BOOLEAN DEFAULT 0"))
 
 
 @asynccontextmanager
@@ -29,6 +31,7 @@ async def lifespan(app: FastAPI):
     ensure_columns()
     with SessionLocal() as db:
         seed_places(db)
+        purge_guests(db)
     sched = None
     if settings.scheduler:
         from apscheduler.schedulers.background import BackgroundScheduler
@@ -39,6 +42,11 @@ async def lifespan(app: FastAPI):
                 run_due(db, mailer)
         sched = BackgroundScheduler(timezone="UTC")
         sched.add_job(job, "interval", minutes=5, id="flashbacks", max_instances=1)
+
+        def purge():
+            with SessionLocal() as db:
+                purge_guests(db)
+        sched.add_job(purge, "interval", hours=24, id="guests", max_instances=1)
         sched.start()
     yield
     if sched:

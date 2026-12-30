@@ -174,6 +174,7 @@ def privacy(request: Request):
     body = f"""<h1>Privacy policy</h1><p class="mut">Last updated 4 December 2026</p>
 <div class="card"><h3>What TripDay stores</h3><ul>
 <li><b>Your account:</b> email address and a securely hashed password (we never see or store the password itself).</li>
+<li><b>Planning without an account:</b> when you plan a trip without signing up, TripDay creates an anonymous guest account on this device, with no email. Guest accounts and their trips and photos are deleted automatically 30 days after they were created, unless you create a free account first.</li>
 <li><b>Your trips:</b> destinations, dates, stops, notes, moods and the photos you add. Photos are re-encoded on upload, which removes location (GPS) data.</li>
 <li><b>Feedback and tips</b> you choose to send or post. Tips you post are visible to other users without your email.</li>
 <li><b>Trip flashback:</b> only if you turn it on, the email address or mobile number you give for it, with the time you agreed.</li>
@@ -198,6 +199,7 @@ HELP = """
 
 <h2 id="plan">🗺️ Plan: build your trip</h2>
 <div class="card"><h3>Before you plan</h3><ul>
+<li><b>No sign-up needed:</b> just pick a destination and plan. Your trip is kept on this device for 30 days as a guest. To keep it for good and open it on any device, tap <b>Create account</b> (or <b>Log in</b>, and your guest trips move into your account).</li>
 <li><b>Your saved trips:</b> every trip you have made. Tap <b>Open</b> to continue or <b>Delete</b> to remove it.</li>
 <li><b>Choose where:</b> pick a <b>state</b>, then one or more <b>cities</b> (up to 5), or tap <b>Whole state</b>. All 28 states and 8 union territories are covered.</li>
 <li><b>Several cities:</b> set the days in each city with <b>− / +</b>, change the order with ▲, or tap <b>Suggest best order</b> for the shortest road route.</li>
@@ -254,7 +256,7 @@ HELP = """
 
 <h2 id="menu">☰ Menu (top right, on every screen)</h2>
 <div class="card"><ul><li><b>Get the TripDay app:</b> install it on this device.</li>
-<li><b>Account:</b> your email and Log out.</li>
+<li><b>Account:</b> your email and Log out, or Create account and Log in when you are planning as a guest.</li>
 <li><b>Your data:</b> Export my data, Delete account, and turn Analytics cookies on or off.</li>
 <li><b>Visitor settings:</b> home country, language preview, km or miles, °C or °F, 12- or 24-hour clock, price currency and your own background photo.</li>
 <li>Links to <b>Help</b>, the <b>Privacy policy</b> and <b>All destinations</b>.</li></ul></div>

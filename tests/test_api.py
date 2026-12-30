@@ -377,3 +377,55 @@ def test_help_page_covers_every_tab(client):
     for section in ('id="plan"', 'id="nearby"', 'id="tips"', 'id="safety"', 'id="kit"', 'id="share"', 'id="menu"', 'id="install"'):
         assert section in r.text, section
     assert 'href="/help"' in client.get("/cities").text  # footer link on every public page
+
+
+def test_guest_plan_then_create_account_keeps_trips(client):
+    g = client.post("/auth/guest").json()
+    assert g["guest"] is True
+    h = {"Authorization": "Bearer " + g["access_token"]}
+    assert client.get("/me", headers=h).json() == {"id": client.get("/me", headers=h).json()["id"], "email": "", "home_country": "India", "guest": True}
+    t = mk(client, h)
+    up = client.post("/auth/upgrade", json={"email": "was-guest@example.com", "password": "correct-horse-1"}, headers=h)
+    assert up.status_code == 200
+    h2 = {"Authorization": "Bearer " + up.json()["access_token"]}
+    me = client.get("/me", headers=h2).json()
+    assert me["guest"] is False and me["email"] == "was-guest@example.com"
+    assert [x["id"] for x in client.get("/trips", headers=h2).json()] == [t["id"]]
+    assert client.post("/auth/login", json={"email": "was-guest@example.com", "password": "correct-horse-1"}).status_code == 200
+    assert client.post("/auth/upgrade", json={"email": "again@example.com", "password": "correct-horse-1"}, headers=h2).status_code == 400
+
+
+def test_guest_trips_move_to_account_after_login(client):
+    real = signup(client, "claimer@example.com")
+    g = client.post("/auth/guest").json()["access_token"]
+    gh = {"Authorization": "Bearer " + g}
+    t = mk(client, gh)
+    r = client.post(f"/trips/{t['id']}/photos", files={"file": ("a.jpg", jpeg(), "image/jpeg")}, data={"day_index": "0"}, headers=gh)
+    assert r.status_code == 201
+    assert client.post("/auth/upgrade", json={"email": "claimer@example.com", "password": "correct-horse-1"}, headers=gh).status_code == 409
+    assert client.post("/auth/claim", json={"guest_token": g}, headers=real).json() == {"moved": 1}
+    assert t["id"] in [x["id"] for x in client.get("/trips", headers=real).json()]
+    photos = client.get(f"/trips/{t['id']}/photos", headers=real).json()
+    assert len(photos) == 1 and client.get(photos[0]["url"]).status_code == 200  # the photo file moved with the trip
+    assert client.get("/me", headers=gh).status_code == 401  # the guest account is gone
+    assert client.post("/auth/claim", json={"guest_token": g}, headers=real).json() == {"moved": 0}
+
+
+def test_old_guests_are_purged_but_accounts_stay(client):
+    from datetime import timedelta
+    from app.core import SessionLocal, utcnow
+    from app.models import User
+    from app.routes import purge_guests
+    g = client.post("/auth/guest").json()["access_token"]
+    gh = {"Authorization": "Bearer " + g}
+    mk(client, gh)
+    gid = client.get("/me", headers=gh).json()["id"]
+    keep = signup(client, "kept-user@example.com")
+    with SessionLocal() as db:
+        db.get(User, gid).created_at = utcnow() - timedelta(days=31)
+        kid = db.query(User).filter(User.email == "kept-user@example.com").first().id
+        db.get(User, kid).created_at = utcnow() - timedelta(days=400)
+        db.commit()
+        assert purge_guests(db) >= 1
+    assert client.get("/me", headers=gh).status_code == 401
+    assert client.get("/me", headers=keep).status_code == 200

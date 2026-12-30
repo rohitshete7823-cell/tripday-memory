@@ -10,6 +10,7 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(300))
     home_country: Mapped[str] = mapped_column(String(60), default="India")
+    is_guest: Mapped[bool] = mapped_column(Boolean, default=False)  # created automatically to plan without signing up
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
