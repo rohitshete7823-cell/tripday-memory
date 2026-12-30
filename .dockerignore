@@ -7,3 +7,4 @@ __pycache__/
 .git/
 tests/
 e2e/
+deploy/

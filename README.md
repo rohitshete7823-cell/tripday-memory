@@ -94,3 +94,10 @@ All 28 states and 8 union territories are covered: 150 cities (up to five per st
   rule; `GET /me/export` and `DELETE /me` cover access and erasure requests. Have a lawyer review GDPR / UK GDPR needs.
 - If the scheduler runs in several server copies, run it in only one (or use a task queue such as Celery) to avoid duplicate sends.
 - Map distances are straight-line; use Mapbox, Google Maps or OSRM for real road routes.
+
+## Hosting on Oracle Cloud Always Free
+Files in `deploy/` run TripDay on one free Ubuntu server with automatic HTTPS (Caddy).
+1. Create an Always Free Ubuntu 24.04 instance and allow TCP 80 and 443 in its subnet's security list.
+2. On the server: `curl -fsSL https://raw.githubusercontent.com/rohitshete7823-cell/tripday-memory/main/deploy/setup.sh -o setup.sh && bash setup.sh <host>`
+   where `<host>` is your domain, or `<ip-with-dashes>.sslip.io` until you have one.
+3. Later updates: `bash ~/tripday/deploy/update.sh`. The database is backed up daily to `deploy/backups/`.
