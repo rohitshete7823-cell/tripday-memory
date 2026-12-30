@@ -429,3 +429,18 @@ def test_old_guests_are_purged_but_accounts_stay(client):
         assert purge_guests(db) >= 1
     assert client.get("/me", headers=gh).status_code == 401
     assert client.get("/me", headers=keep).status_code == 200
+
+
+def test_old_address_redirects_to_own_domain(client):
+    from app.core import settings
+    old = settings.canonical_host
+    try:
+        settings.canonical_host = ""
+        assert client.get("/cities", headers={"host": "tripday-yjw1.onrender.com"}).status_code == 200
+        settings.canonical_host = "tripday.example"
+        r = client.get("/city/jaipur?x=1", headers={"host": "tripday-yjw1.onrender.com"}, follow_redirects=False)
+        assert r.status_code == 301 and r.headers["location"] == "https://tripday.example/city/jaipur?x=1"
+        assert client.get("/health", headers={"host": "tripday-yjw1.onrender.com"}).status_code == 200  # Render's health check keeps working
+        assert client.get("/cities", headers={"host": "tripday.example"}).status_code == 200
+    finally:
+        settings.canonical_host = old

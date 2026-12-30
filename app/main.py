@@ -63,6 +63,11 @@ app.include_router(public_router)
 
 @app.middleware("http")
 async def security_headers(request, call_next):
+    host = (request.headers.get("host") or "").split(":")[0].lower()
+    if settings.canonical_host and host.endswith(".onrender.com") and request.url.path != "/health":
+        # one public address: old onrender.com links (and Google) move to the own domain for good
+        q = ("?" + request.url.query) if request.url.query else ""
+        return RedirectResponse(f"https://{settings.canonical_host}{request.url.path}{q}", status_code=301)
     r = await call_next(request)
     r.headers.setdefault("X-Content-Type-Options", "nosniff")
     r.headers.setdefault("Referrer-Policy", "same-origin")
