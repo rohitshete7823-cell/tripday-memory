@@ -22,7 +22,7 @@ def ensure_columns():
             if col not in have:
                 cn.execute(text(f"ALTER TABLE trips ADD COLUMN {col} TEXT DEFAULT ''"))
         have_p = {c["name"] for c in inspect(engine).get_columns("places")}
-        for col in ("verified_on", "source", "note", "alert", "alert_until"):
+        for col in ("verified_on", "source", "note", "alert", "alert_until", "closed_months"):
             if col not in have_p:
                 cn.execute(text(f"ALTER TABLE places ADD COLUMN {col} TEXT DEFAULT ''"))
         if "is_guest" not in {c["name"] for c in inspect(engine).get_columns("users")}:

@@ -469,3 +469,23 @@ def test_alerts_stop_after_their_end_date():
     assert active_alert(SimpleNamespace(alert="x", alert_until="2999-01-01")) == "x"
     assert active_alert(SimpleNamespace(alert="x", alert_until="2000-01-01")) == ""
     assert active_alert(SimpleNamespace(alert="", alert_until="")) == ""
+
+
+def test_seasonal_closures_warn_in_the_itinerary(client, auth):
+    from app import verified
+    full = {(p["city"], p["name"]): p for p in client.get("/places?full=true").json()}
+    for key in verified.SEASONAL:
+        assert key in full, key
+    er = full[("Munnar", "Eravikulam National Park")]
+    assert er["closed_months"] == [2, 3] and "calving" in er["note"]
+    assert full[("Mysuru", "Mysore Palace")]["verified"]["source"].startswith("https://mysorepalace.karnataka.gov.in")
+    pid = er["id"]
+    for start, expect in (("2027-02-10", True), ("2027-11-10", False)):
+        t = client.post("/trips", json={"city": "Munnar", "start_date": start, "days": 2, "who": "Couple", "pace": 5}, headers=auth).json()
+        picked = any(s["place"]["id"] == pid for d in t["days"] for s in d["stops"])
+        if expect:
+            assert not picked  # not chosen automatically while usually closed
+        if not any(s["place"]["id"] == pid for d in t["days"] for s in d["stops"]):
+            t = client.post(f"/trips/{t['id']}/stops", json={"place_id": pid, "day_index": 0}, headers=auth).json()
+        warns = [w for d in t["days"] for s in d["stops"] if s["place"]["id"] == pid for w in s["warnings"]]
+        assert ("closed_this_season" in warns) is expect, start

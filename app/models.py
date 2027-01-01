@@ -47,6 +47,7 @@ class Place(Base):
     note: Mapped[str] = mapped_column(Text, default="")               # visitor-facing detail: extra fees, holidays
     alert: Mapped[str] = mapped_column(Text, default="")              # temporary notice
     alert_until: Mapped[str] = mapped_column(String(10), default="")  # last day the notice applies
+    closed_months: Mapped[str] = mapped_column(String(40), default="")  # e.g. "2,3": usually closed every year in these months
 
 
 class Trip(Base):

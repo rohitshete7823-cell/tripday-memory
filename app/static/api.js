@@ -262,7 +262,7 @@ function syncCatalog(list) {
       w: x.window, tg: x.tags, st: x.steep ? 1 : 0, in: x.indoor ? 1 : 0, c1: x.prices.indian, c2: x.prices.foreign,
       cd: x.closed_weekday == null ? -1 : (x.closed_weekday + 1) % 7,  /* server uses Mon=0, the page uses Sun=0 */
       q: x.queue_mins, em: x.emoji, fe: x.feel, tip: x.tip, pn: x.parking, et: x.etiquette || p.et,
-      vf: x.verified ? x.verified.on : "", vsrc: x.verified ? x.verified.source : "", note: x.note || "", alert: x.alert || "" });
+      vf: x.verified ? x.verified.on : "", vsrc: x.verified ? x.verified.source : "", note: x.note || "", alert: x.alert || "", cm: x.closed_months || [] });
     p.local = x.hidden_gem ? 1 : 0; p.nw = x.new || undefined;
   });
 }

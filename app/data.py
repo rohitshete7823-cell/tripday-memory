@@ -70,12 +70,12 @@ def apply_checked_facts(db):
     facts = {k: (dict(f), True) for k, f in v.VERIFIED.items()}
     for k, f in v.CORRECTED.items():
         facts.setdefault(k, (dict(f), False))
-    keys = set(facts) | set(v.ALERTS)
+    keys = set(facts) | set(v.ALERTS) | set(v.SEASONAL)
     for p in db.query(Place).all():
         k = (p.city, p.name)
         if k not in keys:
-            if p.verified_on or p.alert:  # an entry was removed from verified.py
-                p.verified_on = p.source = p.alert = p.alert_until = ""
+            if p.verified_on or p.alert or p.closed_months:  # an entry was removed from verified.py
+                p.verified_on = p.source = p.alert = p.alert_until = p.closed_months = ""
             continue
         f, is_verified = facts.get(k, ({}, False))
         for field, value in f.items():
@@ -83,6 +83,10 @@ def apply_checked_facts(db):
                 setattr(p, field, value)
         p.verified_on, p.source = (v.CHECKED, f.get("source", "")) if is_verified else ("", "")
         p.alert_until, p.alert = v.ALERTS.get(k, ("", ""))
+        months, text = v.SEASONAL.get(k, (set(), ""))
+        p.closed_months = ",".join(str(m) for m in sorted(months))
+        if text:
+            p.note = (f.get("note", "") + " " + text).strip()
     db.commit()
 
 

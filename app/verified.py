@@ -1,5 +1,6 @@
 """Checked place facts that override the typical values in the catalogue.
 
+SEASONAL   months a place is usually closed every year: the planner warns when a trip day falls in them.
 VERIFIED   confirmed on the place's official website: the app shows a "Verified <month year>" badge and the source.
 CORRECTED  updated from several consistent recent reports, when the official page could not be read: no badge.
 ALERTS     temporary notices shown until their end date.
@@ -38,6 +39,9 @@ VERIFIED = {
     ("Udaipur", "City Palace, Udaipur"): dict(open_hour=9, close_hour=21, closed_weekday=-1, price_in=400, price_foreign=400,
         note="Open daily 9 AM to 9 PM; ticket sales close at 8 PM. Children 5–18: ₹150. Seniors over 60: ₹250.",
         source="https://citypalacemuseum.org/planyourvisit"),
+    ("Mysuru", "Mysore Palace"): dict(open_hour=10, close_hour=17.5, closed_weekday=-1, price_in=100, price_foreign=100,
+        note="Open daily 10 AM to 5:30 PM, last entry 5 PM. The palace is lit up on Sundays and public holidays from 7 to 8 PM. Children ₹50. A sound and light show runs most evenings except Sundays.",
+        source="https://mysorepalace.karnataka.gov.in/timings.html"),
     ("Varanasi", "Kashi Vishwanath Temple"): dict(open_hour=3, close_hour=23, closed_weekday=-1, price_in=0, price_foreign=0,
         note="Opens around 2:45 AM for Mangala Aarti and closes after Shayan Aarti at 11 PM. Darshan is free; Sugam Darshan and aarti tickets are paid. Timings change on festivals and eclipses.",
         source="https://shrikashivishwanath.org/general/daily_schedule"),
@@ -56,6 +60,27 @@ CORRECTED = {
         note="Open day and night. Early morning and late evening are the calmest. Free langar is served all day."),
     ("New Delhi", "National Museum"): dict(open_hour=10, close_hour=18, closed_weekday=0,
         note="Closed on Mondays and national holidays."),
+    ("Hampi", "Vittala Temple and Stone Chariot"): dict(price_in=40, price_foreign=600,
+        note="The same ticket covers the Zenana Enclosure (Lotus Mahal and Elephant Stables) on the same day. Free for children under 15."),
+    ("Hampi", "Lotus Mahal and Elephant Stables"): dict(note="The Vittala Temple ticket also covers this enclosure on the same day; keep your ticket."),
+    ("Kochi", "Mattancherry Palace"): dict(open_hour=10, close_hour=17, closed_weekday=4, price_in=5, price_foreign=100,
+        note="Closed on Fridays and national holidays. The entry fee is small; photography is not allowed inside."),
+    ("Darjeeling", "Himalayan Mountaineering Institute and Zoo"): dict(open_hour=8.5, close_hour=16.5, closed_weekday=3, price_in=60, price_foreign=200,
+        note="Closed on Thursdays. The zoo and the Himalayan Mountaineering Institute share one ticket. Closes earlier in winter."),
+    ("Darjeeling", "Darjeeling Himalayan Railway joy ride"): dict(price_in=1000, price_foreign=1000,
+        note="About ₹1,000 by diesel and ₹1,500 by steam engine per person. The ride takes about 2 hours with stops at Batasia Loop and Ghum. Book on IRCTC up to 60 days ahead; steam seats sell out."),
+    ("Leh", "Leh Palace"): dict(open_hour=7, close_hour=16, closed_weekday=-1, price_in=15, price_foreign=100,
+        note="Open daily, roughly sunrise to sunset. Tickets are cash only at the gate."),
+    ("Rishikesh", "Beatles Ashram"): dict(open_hour=10, close_hour=16, price_in=200, price_foreign=1200,
+        note="Inside the Rajaji Tiger Reserve; tickets are sold by the Forest Department. Last entry about an hour before closing."),
+    ("Old Goa", "Archaeological Museum, Old Goa"): dict(open_hour=9, close_hour=17, closed_weekday=4, price_in=10, price_foreign=100,
+        note="Closed on Fridays and public holidays. Free for children up to 15."),
+}
+
+SEASONAL = {
+    ("Munnar", "Eravikulam National Park"): ({2, 3}, "Closed every year in the Nilgiri tahr calving season, usually February to March (some years from January to mid-April). It can also close in heavy monsoon rain."),
+    ("Margao", "Dudhsagar Falls"): ({6, 7, 8, 9, 10}, "The jeep safari to the falls is closed in the monsoon, usually mid-June to late October. Walking along the railway track is banned."),
+    ("Rishikesh", "Ganga river rafting, Shivpuri"): ({7, 8}, "Rafting is suspended in the monsoon, at least July and August and often from late June to mid-September, depending on the river level."),
 }
 
 _BIENNALE = ("During the India Biennale, some Delhi ASI monuments sell only the Biennale pass (₹100 a day) instead of normal tickets, "

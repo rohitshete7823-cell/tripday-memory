@@ -87,7 +87,8 @@ def trip_view(db, trip, mode="auto", buffer=15, rain=False):
         dt, wd, items = day_date(trip, d), day_date(trip, d).weekday(), []
         for p, arr, lg in sched:
             c = planner.crowd(p, (arr // 60) % 24)
-            warn = (["closed_this_day"] if p.closed_weekday == wd else []) + (["long_queue"] if p.queue_mins >= 20 else [])
+            warn = (["closed_this_day"] if p.closed_weekday == wd else []) + (["closed_this_season"] if str(dt.month) in p.closed_months.split(",") else []) \
+                + (["long_queue"] if p.queue_mins >= 20 else [])
             items.append({"stop_id": smap[p.id].id, "place": brief(p), "arrive": planner.hhmm(arr), "arrive_min": arr,
                           "leave": planner.hhmm(arr + p.visit_mins), "crowd": c, "crowd_label": "very busy" if c > 70 else "busy" if c > 45 else "quiet",
                           "warnings": warn, "travel_from_previous": lg, "queue_mins": p.queue_mins})
@@ -236,7 +237,8 @@ def place_dict(p: Place) -> dict:
             "peak_hour": p.peak_hour, "feel": p.feel, "tip": p.tip, "parking": p.parking, "etiquette": p.etiquette, "queue_mins": p.queue_mins,
             "prices": {"indian": p.price_in, "foreign": p.price_foreign, "currency": "INR", "sample": True},
             "closed_weekday": p.closed_weekday if p.closed_weekday >= 0 else None, "best_hour": planner.best_hour(p),
-            "verified": {"on": p.verified_on, "source": p.source} if p.verified_on else None, "note": p.note or "", "alert": active_alert(p)}
+            "verified": {"on": p.verified_on, "source": p.source} if p.verified_on else None, "note": p.note or "", "alert": active_alert(p),
+            "closed_months": [int(m) for m in p.closed_months.split(",") if m]}
 
 
 def active_alert(p) -> str:
@@ -299,6 +301,10 @@ def create_trip(body: TripIn, user: User = Depends(current_user), db: Session = 
     cities = body.cities or [body.city]
     if len(set(cities)) != len(cities): raise HTTPException(400, "Each city can be chosen once")
     pools = {c: db.query(Place).filter(Place.city == c).all() for c in cities}
+    # leave out places usually closed in the trip's months (they can still be added by hand, with a warning)
+    months = {str((body.start_date + timedelta(days=i)).month) for i in range(body.days)}
+    open_pools = {c: [pl for pl in rows if not months & set(pl.closed_months.split(",")) - {""}] for c, rows in pools.items()}
+    pools = {c: open_pools[c] or rows for c, rows in pools.items()}
     missing = [c for c, rows in pools.items() if not rows]
     if missing: raise HTTPException(404, f"City not supported yet: {', '.join(missing)}")
     if body.days < len(cities): raise HTTPException(400, "Plan at least one day in each city")
