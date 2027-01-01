@@ -235,7 +235,16 @@ def place_dict(p: Place) -> dict:
     return brief(p) | {"popularity": p.popularity, "hidden_gem": p.is_local, "new": p.added_label, "steep": p.steep, "indoor": p.indoor,
             "peak_hour": p.peak_hour, "feel": p.feel, "tip": p.tip, "parking": p.parking, "etiquette": p.etiquette, "queue_mins": p.queue_mins,
             "prices": {"indian": p.price_in, "foreign": p.price_foreign, "currency": "INR", "sample": True},
-            "closed_weekday": p.closed_weekday if p.closed_weekday >= 0 else None, "best_hour": planner.best_hour(p)}
+            "closed_weekday": p.closed_weekday if p.closed_weekday >= 0 else None, "best_hour": planner.best_hour(p),
+            "verified": {"on": p.verified_on, "source": p.source} if p.verified_on else None, "note": p.note or "", "alert": active_alert(p)}
+
+
+def active_alert(p) -> str:
+    """A temporary notice, only while it still applies (India time)."""
+    if not p.alert or not p.alert_until:
+        return ""
+    today = datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat()
+    return p.alert if today <= p.alert_until else ""
 
 
 @router.get("/places", tags=["places"])

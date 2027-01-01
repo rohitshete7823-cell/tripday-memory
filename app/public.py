@@ -34,10 +34,37 @@ def t12(m: int) -> str:
     return f"{(h % 12) or 12}:{m % 60:02d} {'AM' if h < 12 else 'PM'}"
 
 
+DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+
+def closed(p) -> str:
+    return f", closed {DAYS[p.closed_weekday]}s" if 0 <= p.closed_weekday <= 6 else ""
+
+
+def fee(p) -> str:
+    return f"₹{p.price_in} Indian / ₹{p.price_foreign} foreign" if (p.price_in or p.price_foreign) else "free entry"
+
+
+def checked(p) -> str:
+    """Verified badge with its source, the visitor note and any current notice."""
+    from .routes import active_alert
+    out = ""
+    if p.verified_on:
+        m = f"{MONTH_NAMES[int(p.verified_on[5:7]) - 1]} {p.verified_on[:4]}"
+        out += f'<p class="small" style="margin:8px 0 0"><span class="badge">✓ Verified {m}</span> on the <a href="{escape(p.source)}" rel="noopener">official website</a></p>'
+    if p.note:
+        out += f'<p class="small" style="margin:6px 0 0">{escape(p.note)}</p>'
+    alert = active_alert(p)
+    if alert:
+        out += f'<p class="small" style="margin:6px 0 0;border-left:3px solid #b91c1c;padding-left:8px"><b>Notice:</b> {escape(alert)}</p>'
+    return out
+
+
 def hours(p) -> str:
     if p.open_hour <= 0 and p.close_hour >= 24:
         return "Open all day"
-    f = lambda x: t12(round(x * 60))
+    f = lambda x: t12(round(x * 60)) if x < 24 else "midnight"
     return f"Open {f(p.open_hour)} to {f(p.close_hour)}"
 
 
@@ -116,8 +143,8 @@ def city(name: str, request: Request, db: Session = Depends(get_db)):
     good = [MONTHS[m] for m, row in enumerate(climate) if row[3] >= 4]
     places = "".join(
         f'<div class="card"><div class="row"><h3>{escape(p.emoji)} {escape(p.name)}</h3><span>{"<span class=badge>Hidden gem</span>" if p.is_local else ""}</span></div>'
-        f'<div class="mut small">{escape(p.category)} · {hours(p)} · plan about {p.visit_mins} min · quietest around {t12(planner.best_hour(p) * 60)}</div>'
-        f'<p style="margin:8px 0 0">{escape(p.feel)}</p><p class="small" style="margin:6px 0 0"><b>Tip:</b> {escape(p.tip)}</p></div>' for p in top)
+        f'<div class="mut small">{escape(p.category)} · {hours(p)}{closed(p)} · {fee(p)} · plan about {p.visit_mins} min · quietest around {t12(planner.best_hour(p) * 60)}</div>'
+        f'{checked(p)}<p style="margin:8px 0 0">{escape(p.feel)}</p><p class="small" style="margin:6px 0 0"><b>Tip:</b> {escape(p.tip)}</p></div>' for p in top)
     events = [n for n, _, _, _ in data.EVENTS if c in data.EVENT_CITIES.get(n, [])]
     food = data.STATE_FOOD.get(state)
     near = [x for x in data.STATES.get(state, []) if x != c]

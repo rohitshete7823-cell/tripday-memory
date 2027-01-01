@@ -187,7 +187,7 @@ def test_connected_app_is_served(client):
 def test_full_catalogue_and_place_detail(client):
     full = client.get("/places?full=true").json()
     amber = next(p for p in full if p["name"] == "Amber Fort")
-    assert amber["prices"]["foreign"] == 500 and amber["steep"] is True and amber["peak_hour"] == 12 and amber["etiquette"]
+    assert amber["prices"]["foreign"] == 1000 and amber["steep"] is True and amber["peak_hour"] == 12 and amber["etiquette"]
     detail = client.get(f"/places/{amber['id']}").json()
     assert detail["crowd_by_hour"]["12"] == 100 and detail["best_hour"] == amber["best_hour"]
     albert = next(p for p in full if p["name"] == "Albert Hall Museum")
@@ -444,3 +444,28 @@ def test_old_address_redirects_to_own_domain(client):
         assert client.get("/cities", headers={"host": "tripday.example"}).status_code == 200
     finally:
         settings.canonical_host = old
+
+
+def test_checked_facts_reach_the_app_and_city_guides(client):
+    from app import verified
+    full = {(p["city"], p["name"]): p for p in client.get("/places?full=true").json()}
+    taj = full[("Agra", "Taj Mahal")]
+    assert taj["verified"] == {"on": verified.CHECKED, "source": "https://tajmahal.gov.in/ticketing.aspx"}
+    assert taj["prices"]["indian"] == 50 and taj["prices"]["foreign"] == 1100 and taj["closed_weekday"] == 4
+    assert "mausoleum" in taj["note"]
+    red = full[("Old Delhi", "Red Fort")]
+    assert red["verified"] is None and red["closed_weekday"] is None and "Mondays" in red["note"]  # corrected, no badge
+    assert full[("Jaipur", "Hawa Mahal")]["prices"]["indian"] == 100
+    assert full[("Kerala" if False else "Munnar", "Top Station")]["verified"] is None  # untouched places keep typical values
+    for key in list(verified.VERIFIED) + list(verified.CORRECTED) + list(verified.ALERTS):
+        assert key in full, key  # every entry names a real place
+    page = client.get("/city/agra").text
+    assert "✓ Verified" in page and "tajmahal.gov.in" in page and "closed Fridays" in page
+
+
+def test_alerts_stop_after_their_end_date():
+    from types import SimpleNamespace
+    from app.routes import active_alert
+    assert active_alert(SimpleNamespace(alert="x", alert_until="2999-01-01")) == "x"
+    assert active_alert(SimpleNamespace(alert="x", alert_until="2000-01-01")) == ""
+    assert active_alert(SimpleNamespace(alert="", alert_until="")) == ""

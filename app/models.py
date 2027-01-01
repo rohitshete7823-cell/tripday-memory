@@ -42,6 +42,11 @@ class Place(Base):
     etiquette: Mapped[str] = mapped_column(Text, default="")
     is_local: Mapped[bool] = mapped_column(Boolean, default=False)
     added_label: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    verified_on: Mapped[str] = mapped_column(String(10), default="")  # date the facts were confirmed on the official site
+    source: Mapped[str] = mapped_column(Text, default="")             # where they were confirmed
+    note: Mapped[str] = mapped_column(Text, default="")               # visitor-facing detail: extra fees, holidays
+    alert: Mapped[str] = mapped_column(Text, default="")              # temporary notice
+    alert_until: Mapped[str] = mapped_column(String(10), default="")  # last day the notice applies
 
 
 class Trip(Base):
