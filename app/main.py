@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import inspect, text
 from .core import Base, SessionLocal, engine, settings
@@ -83,7 +83,8 @@ async def security_headers(request, call_next):
 
 @app.get("/", include_in_schema=False)
 def home():
-    return RedirectResponse("/cities")  # landing page with every destination; the planner is at /app/
+    """The TripDay homepage (Three.js hero, night-to-day scroll). The planner is at /app/."""
+    return FileResponse(os.path.join(os.path.dirname(__file__), "static", "landing.html"), media_type="text/html", headers={"Cache-Control": "no-cache"})
 
 
 app.mount("/app", StaticFiles(directory=os.path.join(os.path.dirname(__file__), "static"), html=True), name="app")

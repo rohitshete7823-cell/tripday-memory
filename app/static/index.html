@@ -3,7 +3,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TripDay – Day Planner</title>
 <meta name="description" content="Day-by-day trip plans for every state in India, timed around opening hours and crowds.">
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&display=swap"><meta name="theme-color" content="#1B2147">
 <link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TripDay"><meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -159,7 +161,7 @@ body{background:var(--soft)}
 .hero{background:linear-gradient(135deg,var(--g1) 0%,var(--g2) 62%,var(--g3) 120%)!important;color:#fff!important;border:0!important;overflow:hidden;box-shadow:var(--hl),var(--depth3);isolation:isolate}
 .hero h1,.hero p{color:#fff!important;position:relative;z-index:1}.hero p{opacity:.86}
 .hero::before,.hero::after{content:"";position:absolute;border-radius:50%;z-index:0;pointer-events:none;animation:float 9s ease-in-out infinite}
-.hero::before{width:180px;height:180px;right:-40px;top:-50px;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.95),rgba(255,255,255,.35) 22%,rgba(45,212,191,.55) 48%,rgba(15,118,110,.2) 72%,transparent 74%);filter:drop-shadow(0 20px 30px rgba(0,0,0,.25))}
+.hero::before{width:180px;height:180px;right:-40px;top:-50px;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.95),rgba(255,255,255,.35) 22%,rgba(255,138,61,.6) 48%,rgba(255,138,61,.18) 72%,transparent 74%);filter:drop-shadow(0 20px 30px rgba(0,0,0,.25))}
 .hero::after{width:90px;height:90px;right:18px;bottom:-46px;background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.9),rgba(255,255,255,.3) 20%,rgba(167,139,250,.65) 50%,rgba(124,58,237,.2) 72%,transparent 74%);animation-delay:-4.5s;filter:drop-shadow(0 14px 22px rgba(0,0,0,.25))}
 @keyframes float{0%,100%{transform:translate3d(0,0,0) rotate(0)}50%{transform:translate3d(-10px,14px,0) rotate(8deg)}}
 /* raised, pressable buttons */
@@ -181,7 +183,44 @@ nav{background:var(--glass)!important;backdrop-filter:blur(22px) saturate(1.6)!i
 @media (max-width:899px){
 nav{left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:406px;border:1px solid color-mix(in srgb,var(--line) 80%,transparent)!important;border-radius:22px;padding:6px 0!important}
 #app{padding-bottom:110px}.toast{bottom:96px}}
-@media (prefers-reduced-motion:reduce){.hero::before,.hero::after{animation:none}.tilt,.tilt.on{transform:none!important;transition:none}}</style></head>
+@media (prefers-reduced-motion:reduce){.hero::before,.hero::after{animation:none}.tilt,.tilt.on{transform:none!important;transition:none}}
+/* ================= TripDay brand system (shared with the homepage) =================
+   Colours 60-30-10: dusk sky #1B2147 (backgrounds), deep violet #3B1E6E (cards, nav, panels), orange #FF8A3D (call-to-action buttons only).
+   Fonts: Sora for headings and labels, the device UI font for body text. Spacing: 8 · 16 · 24 · 32 · 48 only.
+   Type: three sizes. The planner uses a compact version of the homepage scale (124/30/26) so dense screens stay readable. */
+:root:root:root{color-scheme:dark;--dusk:#1B2147;--violet:#3B1E6E;--orange:#FF8A3D;
+--bg:#1B2147;--soft:#262C5C;--card:#3B1E6E;--ink:#F6F3FF;--mut:#C9C2EA;--line:rgba(246,243,255,.14);
+--acc:#C9B8FF;--acch:#DCD0FF;--on:#1B2147;--ok:#4ADE80;--warn:#FBBF24;--bad:#F87171;
+--g1:#3B1E6E;--g2:#1B2147;--g3:#FF8A3D;--hl:inset 0 1px 0 rgba(255,255,255,.07);
+--s1:8px;--s2:16px;--s3:24px;--s4:32px;--s6:48px;
+--t-head:clamp(28px,2.2vw + 18px,40px);--t-body:16px;--t-label:14px;
+--f-head:"Sora",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif}
+body{background:var(--dusk);font-size:var(--t-body)}
+h1,h2{font-family:var(--f-head)!important;font-size:var(--t-head)!important;letter-spacing:-.025em}
+h3{font-family:var(--f-head)!important;font-size:var(--t-body)!important}
+.mut,.badge,label,nav button,.tabs button,.vote,.small{font-size:var(--t-label)}
+button,.btn,nav button,label,.badge{font-family:var(--f-head)}
+#app{padding:var(--s3) var(--s2) 112px}
+.card{padding:var(--s3);margin:var(--s2) 0;border-radius:24px}
+.hero{padding:var(--s4) var(--s3)!important}
+.row{gap:var(--s1)}
+/* primary buttons are the only orange elements */
+body .btn:not(.alt){background:var(--orange);color:#1A0F26;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 24px -8px rgba(255,138,61,.7)}
+body .btn:not(.alt):hover{background:#FF9A57;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 16px 32px -12px rgba(255,138,61,.8)}
+body .btn.alt{background:rgba(59,30,110,.45);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+body .btn.alt:hover{background:rgba(59,30,110,.75)}
+.btn{padding:var(--s2) var(--s3);min-height:48px}.btn.sm{padding:var(--s1) var(--s2);min-height:40px}
+/* micro-interactions on every button: hover lift, press, success */
+button,.btn{transition:transform .16s cubic-bezier(.2,.8,.2,1),background .16s,box-shadow .16s,filter .16s}
+button:hover:not(:disabled){transform:translateY(-2px)}
+button:active:not(:disabled),.btn:active{transform:translateY(0) scale(.96)}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.ok-flash,.btn.ok-flash{background:#2FBF71!important;color:#fff!important;border-color:#2FBF71!important;animation:okpulse .7s ease-out}
+@keyframes okpulse{0%{box-shadow:0 0 0 0 rgba(47,191,113,.6)}100%{box-shadow:0 0 0 14px rgba(47,191,113,0)}}
+.tabs button.on,nav button.on{color:var(--on)}
+nav button.on{background:rgba(201,184,255,.18)!important;color:var(--acc)!important}
+@media (prefers-reduced-motion:reduce){button,.btn{transition:none}button:hover:not(:disabled),button:active:not(:disabled){transform:none}button.ok-flash{animation:none}}
+</style></head>
 <body><div id="app"></div>
 <script>
 const P=[
@@ -446,6 +485,17 @@ window.addEventListener("popstate",()=>{S.menu=0;const p=S.hist.pop();if(!p)retu
 function render(){if(!S.restoring&&S.lastV&&S.lastV.view!==S.view){S.hist.push(S.lastV);if(S.hist.length>50)S.hist.shift();try{history.pushState({td:S.hist.length},"")}catch(e){}}S.restoring=0;S.lastV=snap();const v=S.view,y=window.scrollY;let h=({home,plan,detail,add,near,tips,prep,safe,kit,diary,recap,wrap})[v]();if(v!=="home"&&v!=="plan"&&!h.includes('class="back"'))h=`<button class="back" onclick="goBack('${S.plan?"plan":"home"}')">‹ Back</button>`+h;const A=$("#app");A.className="v-"+v+(v==="plan"?" pt-"+(S.pt=="bud"&&!S.useBud?"itin":(S.pt||"itin")):"");A.innerHTML=loc(h+nav())+drawer();const k=v+"|"+S.tab+"|"+(v==="plan"?S.pt:"");if(S.keep||k===S.vk)window.scrollTo(0,y);else window.scrollTo(0,0);S.keep=0;S.vk=k}
 try{const b=localStorage.getItem("td_bg");if(b)document.documentElement.style.setProperty("--bgphoto",'url("'+b+'")')}catch(e){}
 render();
+</script><script>
+/* Success state: when a tapped button's action ends with a confirmation message, that button flashes green with a pulse. */
+(function(){
+  let last=null;
+  document.addEventListener("pointerdown",e=>{const b=e.target.closest("button,.btn");if(b)last={t:Date.now(),on:b.getAttribute("onclick")||"",txt:b.textContent.trim()}},true);
+  const bad=/not |n't|could|fail|error|wrong|too many|invalid|blocked|first|choose|write at least|already/i;
+  const toast0=toast;
+  toast=function(m){toast0(m);if(!last||Date.now()-last.t>6000||bad.test(m))return;const l=last;last=null;
+    const all=[...document.querySelectorAll("button,.btn")],same=x=>(x.getAttribute("onclick")||"")===l.on;const b=all.find(x=>same(x)&&x.textContent.trim()===l.txt)||(l.on?all.find(same):null);
+    if(b){b.classList.add("ok-flash");setTimeout(()=>b.classList.remove("ok-flash"),1100)}};
+})();
 </script><script src="api.js"></script><script>
 /* 3D tilt: cards lean toward the pointer or finger. Off for reduced-motion. */
 (function(){

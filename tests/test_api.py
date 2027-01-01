@@ -181,7 +181,8 @@ def test_connected_app_is_served(client):
     r = client.get("/app/")
     assert r.status_code == 200 and "TripDay" in r.text and 'src="api.js"' in r.text
     assert "apiCall" in client.get("/app/api.js").text
-    assert client.get("/", follow_redirects=False).headers["location"] == "/cities"
+    home = client.get("/")
+    assert home.status_code == 200 and "Plan India, day by day." in home.text and 'href="/app/"' in home.text
 
 
 def test_full_catalogue_and_place_detail(client):
@@ -321,7 +322,7 @@ def test_city_pages_sitemap_and_robots(client):
         assert "/app/?city=" in r.text
     assert client.get("/city/atlantis").status_code == 404
     sm = client.get("/sitemap.xml")
-    assert sm.headers["content-type"].startswith("application/xml") and sm.text.count("<url>") == 4 + sum(len(v) for v in data.STATES.values())
+    assert sm.headers["content-type"].startswith("application/xml") and sm.text.count("<url>") == 5 + sum(len(v) for v in data.STATES.values())
     rb = client.get("/robots.txt").text
     assert "Sitemap: " in rb and "Disallow: /shared/" in rb
     assert "Delete account" in client.get("/privacy").text

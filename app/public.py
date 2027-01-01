@@ -69,9 +69,9 @@ def hours(p) -> str:
 
 
 CSS = """
-:root{--bg:#f5f6f8;--card:#fff;--ink:#14161a;--mut:#667085;--acc:#0f766e;--line:#e6e8ec;--g1:#0f766e;--g2:#1e3a8a;--g3:#7c3aed;color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{--bg:#0e1013;--card:#16191d;--ink:#f2f3f5;--mut:#9aa0a9;--acc:#2dd4bf;--line:#2a2f36}}
+:root{--bg:#1B2147;--card:#3B1E6E;--ink:#F6F3FF;--mut:#C9C2EA;--acc:#C9B8FF;--orange:#FF8A3D;--line:rgba(246,243,255,.14);--g1:#3B1E6E;--g2:#1B2147;--g3:#FF8A3D;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Segoe UI",Roboto,system-ui,sans-serif}
+h1,h2,h3,header a.logo,.btn,.badge{font-family:"Sora",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif}
 a{color:var(--acc)}main{max-width:860px;margin:0 auto;padding:16px 16px 64px}
 header{max-width:860px;margin:0 auto;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
 header a.logo{font-weight:800;font-size:20px;color:var(--ink);text-decoration:none;letter-spacing:-.02em}
@@ -80,8 +80,9 @@ h1,h2,h3{letter-spacing:-.02em;line-height:1.2;margin:0 0 8px}h1{font-size:30px;
 .hero p{opacity:.88;margin:6px 0 0}.hero a{color:#fff}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 1px 2px rgba(16,24,40,.05),0 10px 24px -14px rgba(16,24,40,.2)}
 .mut{color:var(--mut)}.small{font-size:14px}.row{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
-.btn{display:inline-block;background:var(--acc);color:#fff;text-decoration:none;font-weight:700;padding:13px 22px;border-radius:14px;margin-top:14px;box-shadow:0 8px 18px -8px var(--acc)}
-.hero .btn{background:#fff;color:#0f3d39}
+.btn{display:inline-block;background:var(--orange);color:#1A0F26;text-decoration:none;font-weight:700;padding:16px 24px;border-radius:999px;margin-top:16px;box-shadow:0 8px 24px -8px rgba(255,138,61,.7);transition:transform .16s cubic-bezier(.2,.8,.2,1),box-shadow .16s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 16px 32px -12px rgba(255,138,61,.8)}.btn:active{transform:scale(.96)}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}.btn:hover,.btn:active{transform:none}}
 .badge{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);margin-right:4px}
 .stop{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.stop:first-of-type{border-top:0}.time{min-width:74px;font-weight:700;font-size:14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.grid a{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-decoration:none;color:var(--ink);font-weight:600}
@@ -102,9 +103,9 @@ def page(request: Request, title: str, desc: str, body: str, path: str, noindex=
 <meta property="og:type" content="website"><meta property="og:site_name" content="TripDay">
 <meta property="og:title" content="{escape(og_title or title)}"><meta property="og:description" content="{escape(desc)}">
 <meta property="og:url" content="{b}{path}"><meta property="og:image" content="{b}{ICON}">
-<meta name="theme-color" content="#0f766e"><link rel="icon" href="/app/icons/icon-192.png"><link rel="apple-touch-icon" href="/app/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#1B2147"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&display=swap"><link rel="icon" href="/app/icons/icon-192.png"><link rel="apple-touch-icon" href="/app/icons/apple-touch-icon.png">
 <style>{CSS}</style></head><body>
-<header><a class="logo" href="/cities">TripDay</a><a href="/app/" style="white-space:nowrap;font-weight:600">Plan a trip</a></header><main>"""
+<header><a class="logo" href="/">TripDay</a><a href="/app/" style="white-space:nowrap;font-weight:600">Plan a trip</a></header><main>"""
     foot = """</main><footer><a href="/cities">All destinations</a><a href="/app/">Trip planner</a><a href="/help">Help</a><a href="/privacy">Privacy</a>
 <div style="margin-top:8px">Opening hours, prices and travel times are typical values. Check locally before you go.</div></footer></body></html>"""
     return HTMLResponse(head + body + foot)
@@ -310,7 +311,7 @@ def help_page(request: Request):
 @router.get("/sitemap.xml")
 def sitemap(request: Request):
     b = base(request)
-    urls = ["/cities", "/app/", "/help", "/privacy"] + [f"/city/{s}" for s in SLUGS]
+    urls = ["/", "/cities", "/app/", "/help", "/privacy"] + [f"/city/{s}" for s in SLUGS]
     xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
         f"<url><loc>{escape(b + u)}</loc></url>\n" for u in urls) + "</urlset>\n"
     return Response(xml, media_type="application/xml")
