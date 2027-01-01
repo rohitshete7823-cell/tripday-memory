@@ -69,24 +69,25 @@ def hours(p) -> str:
 
 
 CSS = """
-:root{--bg:#1B2147;--card:#3B1E6E;--ink:#F6F3FF;--mut:#C9C2EA;--acc:#C9B8FF;--orange:#FF8A3D;--line:rgba(246,243,255,.14);--g1:#3B1E6E;--g2:#1B2147;--g3:#FF8A3D;color-scheme:dark}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Segoe UI",Roboto,system-ui,sans-serif}
-h1,h2,h3,header a.logo,.btn,.badge{font-family:"Sora",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif}
+:root{--bg:#F8F9FA;--card:#FFFFFF;--h1c:#111827;--h2c:#1F2937;--ink:#374151;--mut:#6B7280;--acc:#6D28D9;--orange:#FF8A3D;--line:#E5E7EB;--g1:#3B1E6E;--g2:#1B2147;--g3:#FF8A3D;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--card:#1E1E1E;--h1c:#F9FAFB;--h2c:#E5E7EB;--ink:#D1D5DB;--mut:#9CA3AF;--acc:#C4B5FD;--line:#2E2E2E}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,"Segoe UI",Inter,system-ui,sans-serif}
+h1,h2{color:var(--h1c)}h3,header a.logo{color:var(--h2c)}.hero h1{color:#F9FAFB}.hero p{color:#E5E7EB}
 a{color:var(--acc)}main{max-width:860px;margin:0 auto;padding:16px 16px 64px}
 header{max-width:860px;margin:0 auto;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
 header a.logo{font-weight:800;font-size:20px;color:var(--ink);text-decoration:none;letter-spacing:-.02em}
 h1,h2,h3{letter-spacing:-.02em;line-height:1.2;margin:0 0 8px}h1{font-size:30px;font-weight:800}h2{font-size:21px;margin-top:28px}h3{font-size:17px}
-.hero{background:linear-gradient(135deg,var(--g1),var(--g2) 62%,var(--g3) 120%);color:#fff;border-radius:22px;padding:28px 22px;box-shadow:0 18px 36px -12px rgba(16,24,40,.35)}
-.hero p{opacity:.88;margin:6px 0 0}.hero a{color:#fff}
+.hero{background:linear-gradient(135deg,var(--g1),var(--g2) 62%,var(--g3) 120%);color:#F9FAFB;border-radius:22px;padding:28px 22px;box-shadow:0 18px 36px -12px rgba(16,24,40,.35)}
+.hero p{opacity:.88;margin:6px 0 0}.hero a{color:#F9FAFB}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 1px 2px rgba(16,24,40,.05),0 10px 24px -14px rgba(16,24,40,.2)}
 .mut{color:var(--mut)}.small{font-size:14px}.row{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
-.btn{display:inline-block;background:var(--orange);color:#1A0F26;text-decoration:none;font-weight:700;padding:16px 24px;border-radius:999px;margin-top:16px;box-shadow:0 8px 24px -8px rgba(255,138,61,.7);transition:transform .16s cubic-bezier(.2,.8,.2,1),box-shadow .16s}
+.btn{display:inline-block;background:var(--orange);color:#111827;text-decoration:none;font-weight:700;padding:16px 24px;border-radius:999px;margin-top:16px;box-shadow:0 8px 24px -8px rgba(255,138,61,.7);transition:transform .16s cubic-bezier(.2,.8,.2,1),box-shadow .16s}
 .btn:hover{transform:translateY(-2px);box-shadow:0 16px 32px -12px rgba(255,138,61,.8)}.btn:active{transform:scale(.96)}
 @media (prefers-reduced-motion:reduce){.btn{transition:none}.btn:hover,.btn:active{transform:none}}
 .badge{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);margin-right:4px}
 .stop{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.stop:first-of-type{border-top:0}.time{min-width:74px;font-weight:700;font-size:14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.grid a{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-decoration:none;color:var(--ink);font-weight:600}
-.strip{display:flex;gap:3px;margin-top:8px}.strip i{flex:1;text-align:center;font-style:normal;font-size:11px;border-radius:6px;padding:4px 0;color:#fff}.g{background:#15803d}.y{background:#b45309}.r{background:#b91c1c}
+.strip{display:flex;gap:3px;margin-top:8px}.strip i{flex:1;text-align:center;font-style:normal;font-size:11px;border-radius:6px;padding:4px 0;color:#F9FAFB}.g{background:#15803d}.y{background:#b45309}.r{background:#b91c1c}
 footer{max-width:860px;margin:0 auto;padding:24px 16px 40px;font-size:14px;color:var(--mut)}footer a{margin-right:14px}
 .card ul{margin:6px 0 0;padding-left:20px}.card li{margin:5px 0}.card h3{margin-top:4px}
 .toc{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}.toc a{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 13px;text-decoration:none;color:var(--ink);font-weight:600;font-size:14px}
@@ -103,7 +104,7 @@ def page(request: Request, title: str, desc: str, body: str, path: str, noindex=
 <meta property="og:type" content="website"><meta property="og:site_name" content="TripDay">
 <meta property="og:title" content="{escape(og_title or title)}"><meta property="og:description" content="{escape(desc)}">
 <meta property="og:url" content="{b}{path}"><meta property="og:image" content="{b}{ICON}">
-<meta name="theme-color" content="#1B2147"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&display=swap"><link rel="icon" href="/app/icons/icon-192.png"><link rel="apple-touch-icon" href="/app/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#F8F9FA" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)"><link rel="icon" href="/app/icons/icon-192.png"><link rel="apple-touch-icon" href="/app/icons/apple-touch-icon.png">
 <style>{CSS}</style></head><body>
 <header><a class="logo" href="/">TripDay</a><a href="/app/" style="white-space:nowrap;font-weight:600">Plan a trip</a></header><main>"""
     foot = """</main><footer><a href="/cities">All destinations</a><a href="/app/">Trip planner</a><a href="/help">Help</a><a href="/privacy">Privacy</a>

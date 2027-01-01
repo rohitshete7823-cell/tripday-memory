@@ -13,32 +13,30 @@
 <meta name="theme-color" content="#1B2147">
 <link rel="icon" href="/app/icons/icon-192.png"><link rel="apple-touch-icon" href="/app/icons/apple-touch-icon.png">
 <link rel="manifest" href="/app/manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&display=swap">
 <style>
 /* ===== TripDay design system =====
    Colours (60-30-10): dusk sky 60% · deep violet 30% · orange 10%, used only for call-to-action buttons.
-   Fonts: Sora for headlines and labels; the device's own UI font (SF Pro on Apple) for body text.
+   Font: one system sans-serif family (SF Pro on Apple, Roboto on Android). Text: #F9FAFB headings, #E5E7EB sub-headings, #D1D5DB body, #9CA3AF captions on the night sky; #111827 and #374151 on the day sky.
    Spacing: the 8-point grid only — 8, 16, 24, 32, 48.
    Type: three sizes — headline 124px, body 30px, label 26px on large screens, scaled down fluidly on phones. */
 :root{
   --dusk:#1B2147; --violet:#3B1E6E; --orange:#FF8A3D;
-  --ink:#F6F3FF; --mut:#CFC8EE; --line:rgba(246,243,255,.16); --glass:rgba(59,30,110,.55);
-  --f-head:"Sora",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
-  --f-body:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;
+  --ink:#F9FAFB; --sub:#E5E7EB; --body:#D1D5DB; --mut:#9CA3AF; --line:rgba(249,250,251,.16); --glass:rgba(59,30,110,.6);
+  --f-head:-apple-system,BlinkMacSystemFont,"SF Pro Display",Roboto,"Segoe UI",Inter,system-ui,sans-serif;
+  --f-body:-apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,"Segoe UI",Inter,system-ui,sans-serif;
   --s1:8px; --s2:16px; --s3:24px; --s4:32px; --s6:48px;
   --t-head:clamp(52px,9vw,124px); --t-body:clamp(18px,1.15vw + 13px,30px); --t-label:clamp(15px,.95vw + 11px,26px);
   /* the sky, animated from night to day by the scroll timeline */
-  --sky-top:#0E1230; --sky-mid:#1B2147; --sky-low:#3B1E6E; --h-ink:#F6F3FF; --h-mut:#CFC8EE;
+  --sky-top:#0E1230; --sky-mid:#1B2147; --sky-low:#3B1E6E; --h-ink:#F9FAFB; --h-mut:#D1D5DB;
   color-scheme:dark;
 }
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
-body{margin:0;color:var(--ink);font:400 var(--t-body)/1.5 var(--f-body);background:var(--dusk);overflow-x:clip}
+body{margin:0;color:var(--body);font:400 var(--t-body)/1.5 var(--f-body);background:var(--dusk);overflow-x:clip}
 h1,h2,h3,.label,button,.btn{font-family:var(--f-head)}
 h1{font-size:var(--t-head);line-height:1.02;letter-spacing:-.035em;font-weight:800;margin:0 0 var(--s3)}
 h2{font-size:var(--t-head);line-height:1.04;letter-spacing:-.03em;font-weight:800;margin:0 0 var(--s3)}
-h3,.label{font-size:var(--t-label);line-height:1.3;font-weight:700;margin:0 0 var(--s1);letter-spacing:-.01em}
+h1,h2{color:var(--ink)}h3,.label{color:var(--sub);font-size:var(--t-label);line-height:1.3;font-weight:700;margin:0 0 var(--s1);letter-spacing:-.01em}
 p{margin:0 0 var(--s2);max-width:34ch}
 a{color:inherit}
 
@@ -63,22 +61,22 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:var(
 @media(max-width:640px){.links a.plain{display:none}}
 
 /* buttons — orange is reserved for call-to-action buttons */
-.btn{--lift:0px;display:inline-flex;align-items:center;justify-content:center;gap:var(--s1);min-height:48px;padding:var(--s2) var(--s4);border-radius:999px;border:0;cursor:pointer;text-decoration:none;font-weight:700;font-size:var(--t-label);line-height:1;color:#1A0F26;background:var(--orange);box-shadow:0 8px 24px -8px rgba(255,138,61,.7),inset 0 1px 0 rgba(255,255,255,.45);transform:translateY(var(--lift)) scale(var(--press,1));transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s,background .18s;position:relative;overflow:hidden;-webkit-tap-highlight-color:transparent}
+.btn{--lift:0px;display:inline-flex;align-items:center;justify-content:center;gap:var(--s1);min-height:48px;padding:var(--s2) var(--s4);border-radius:999px;border:0;cursor:pointer;text-decoration:none;font-weight:700;font-size:var(--t-label);line-height:1;color:#111827;background:var(--orange);box-shadow:0 8px 24px -8px rgba(255,138,61,.7),inset 0 1px 0 rgba(255,255,255,.45);transform:translateY(var(--lift)) scale(var(--press,1));transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s,background .18s;position:relative;overflow:hidden;-webkit-tap-highlight-color:transparent}
 .btn:hover{--lift:-3px;box-shadow:0 16px 32px -8px rgba(255,138,61,.8),inset 0 1px 0 rgba(255,255,255,.5)}
 .btn:active{--press:.96;--lift:0px;box-shadow:0 4px 16px -8px rgba(255,138,61,.7)}
-.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.btn:focus-visible{outline:3px solid #F9FAFB;outline-offset:3px}
 .btn.ghost{color:var(--ink);background:rgba(59,30,110,.35);box-shadow:inset 0 0 0 1px var(--line)}
 .btn.ghost:hover{background:rgba(59,30,110,.6);box-shadow:inset 0 0 0 1px rgba(246,243,255,.35),0 16px 32px -16px rgba(0,0,0,.6)}
 .btn .ripple{position:absolute;border-radius:50%;transform:scale(0);background:rgba(255,255,255,.55);animation:ripple .6s ease-out forwards;pointer-events:none}
 @keyframes ripple{to{transform:scale(4);opacity:0}}
-.btn.ok{background:#2FBF71;color:#fff;box-shadow:0 8px 24px -8px rgba(47,191,113,.8)}
+.btn.ok{background:#15803D;color:#F9FAFB;box-shadow:0 8px 24px -8px rgba(47,191,113,.8)}
 .btn.ok::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 0 rgba(47,191,113,.6);animation:pulse .7s ease-out}
 @keyframes pulse{to{box-shadow:0 0 0 16px rgba(47,191,113,0)}}
 .row{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center}
 
 /* hero */
 .hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:var(--s6);align-items:center;min-height:calc(100vh - 72px);padding:var(--s6) 0}
-.hero p{color:var(--mut)}
+.hero p{color:var(--body)}
 .kicker{display:inline-flex;gap:var(--s1);align-items:center;color:var(--mut);margin-bottom:var(--s3)}
 .kicker i{width:8px;height:8px;border-radius:50%;background:var(--orange);box-shadow:0 0 16px var(--orange)}
 .stage{position:relative;aspect-ratio:1/1;max-height:80vh;width:100%}
@@ -95,7 +93,7 @@ section.band>.wrap>h2,section.band>.wrap>p{color:var(--h-ink)}section.band>.wrap
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3)}
 @media(max-width:900px){.grid3{grid-template-columns:1fr}}
 .card{background:var(--glass);border:1px solid var(--line);border-radius:24px;padding:var(--s4);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 24px 48px -32px rgba(0,0,0,.7)}
-.card p{color:var(--mut);margin:0;font-size:var(--t-label);max-width:none}
+.card p{color:var(--body);margin:0;font-size:var(--t-label);max-width:none}
 .num{display:inline-grid;place-items:center;width:48px;height:48px;border-radius:16px;background:rgba(255,138,61,.16);color:var(--orange);font:800 var(--t-label)/1 var(--f-head);margin-bottom:var(--s2)}
 .feat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3)}
 @media(max-width:900px){.feat{grid-template-columns:1fr}}
@@ -208,9 +206,11 @@ footer a{text-decoration:none}
     gsap.registerPlugin(ScrollTrigger);
     const root = document.documentElement;
     const tl = gsap.timeline({ scrollTrigger: { trigger: "main", start: "top top", end: "bottom bottom", scrub: 1.2 } });
-    tl.to(root, { "--sky-top": "#2A2466", "--sky-mid": "#5B2E86", "--sky-low": "#C9547A", duration: 1, ease: "none" })           // blue hour
-      .to(root, { "--sky-top": "#4C6FD1", "--sky-mid": "#E07A6A", "--sky-low": "#FF8A3D", duration: 1, ease: "none" })           // sunrise
-      .to(root, { "--sky-top": "#6FB4F0", "--sky-mid": "#9ED0F5", "--sky-low": "#FFD9A8", "--h-ink": "#1B2147", "--h-mut": "#3B1E6E", duration: 1, ease: "none" });  // day: headings turn dusk for contrast
+    // every stage keeps text at 4.5:1 or more: light text on the dark blue hour, dark text from sunrise on
+    tl.to(root, { "--sky-top": "#2A2466", "--sky-mid": "#4B2778", "--sky-low": "#7A2E5E", duration: 1, ease: "none" })           // blue hour
+      .to(root, { "--sky-top": "#A9B9F2", "--sky-mid": "#F6B49A", "--sky-low": "#FFC48A", duration: 1, ease: "none" })           // sunrise
+      .to(root, { "--h-ink": "#111827", "--h-mut": "#374151", duration: .25, ease: "none" }, 1.35)                               // text turns dark as the sky brightens
+      .to(root, { "--sky-top": "#6FB4F0", "--sky-mid": "#9ED0F5", "--sky-low": "#FFD9A8", duration: 1, ease: "none" }, 2);       // day
     tl.to(".stars", { opacity: 0, duration: 1.4, ease: "none" }, 0)
       .to(".moon", { yPercent: 240, opacity: 0, duration: 1.6, ease: "power1.in" }, 0)
       .to(".sun", { top: "12%", left: "72%", duration: 2.4, ease: "power2.out" }, 0.6);
@@ -246,21 +246,20 @@ try {
   group.add(glass);
 
   // the plan printed on the card
-  await document.fonts.load("700 40px Sora").catch(() => {});
-  const W = 900, H = 1150, c = document.createElement("canvas"); c.width = W; c.height = H;
+    const W = 900, H = 1150, c = document.createElement("canvas"); c.width = W; c.height = H;
   const x = c.getContext("2d");
   x.fillStyle = "rgba(27,33,71,.62)"; x.beginPath(); x.roundRect(0, 0, W, H, 64); x.fill();   // dark backing keeps the text readable on the glass
-  x.fillStyle = "#F6F3FF"; x.font = "800 64px Sora, system-ui"; x.fillText("Day 1 · Jaipur", 70, 140);
-  x.fillStyle = "rgba(246,243,255,.7)"; x.font = "600 34px Sora, system-ui"; x.fillText("Thu · 4 stops · 8.7 km", 70, 200);
+  x.fillStyle = "#F9FAFB"; x.font = "800 64px -apple-system, Roboto, Segoe UI, system-ui"; x.fillText("Day 1 · Jaipur", 70, 140);
+  x.fillStyle = "#D1D5DB"; x.font = "600 34px -apple-system, Roboto, Segoe UI, system-ui"; x.fillText("Thu · 4 stops · 8.7 km", 70, 200);
   const rows = [["5:30 AM", "Amber Fort", "Sunrise visit"], ["10:00 AM", "Hawa Mahal", "Quiet at this hour"], ["1:00 PM", "Lunch", "Pyaaz kachori"], ["6:30 PM", "Nahargarh Fort", "Sunset view"]];
   rows.forEach(([t, n, s], i) => {
     const y = 320 + i * 190;
     x.fillStyle = "rgba(255,255,255,.12)"; x.beginPath(); x.roundRect(56, y - 70, W - 112, 160, 28); x.fill();
-    x.fillStyle = "#FF8A3D"; x.font = "700 34px Sora, system-ui"; x.fillText(t, 88, y - 8);
-    x.fillStyle = "#F6F3FF"; x.font = "700 46px Sora, system-ui"; x.fillText(n, 300, y);
-    x.fillStyle = "rgba(246,243,255,.72)"; x.font = "600 30px Sora, system-ui"; x.fillText(s, 300, y + 48);
+    x.fillStyle = "#FF8A3D"; x.font = "700 34px -apple-system, Roboto, Segoe UI, system-ui"; x.fillText(t, 88, y - 8);
+    x.fillStyle = "#F9FAFB"; x.font = "700 46px -apple-system, Roboto, Segoe UI, system-ui"; x.fillText(n, 300, y);
+    x.fillStyle = "#D1D5DB"; x.font = "600 30px -apple-system, Roboto, Segoe UI, system-ui"; x.fillText(s, 300, y + 48);
   });
-  x.fillStyle = "#9BF0C2"; x.font = "700 34px Sora, system-ui"; x.fillText("✓ Verified times", 70, H - 80);
+  x.fillStyle = "#9BF0C2"; x.font = "700 34px -apple-system, Roboto, Segoe UI, system-ui"; x.fillText("✓ Verified times", 70, H - 80);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   const face = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 4.2), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
   face.position.z = .14; group.add(face);
